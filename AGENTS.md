@@ -60,6 +60,7 @@ No Makefile or build scripts yet. Standard Go commands:
 
 ```bash
 go build ./...           # Build all packages
+go generate ./internal/port/oapi/  # after editing openapi.json or cfg files
 go test ./...            # Run all tests
 go vet ./...             # Vet
 jj describe -m "msg"     # Commit (uses jj, not git directly)
@@ -77,18 +78,17 @@ jj new                   # Start new change after commit
 ## API Design (openapi.json)
 
 - OpenAPI 3.0.3 spec at project root — the canonical source of truth for HTTP endpoints.
-- Currently only `notes` CRUD endpoints (`POST /notes`, `GET /notes`, `GET /notes/{id}`, `DELETE /notes/{id}`).
-- In-progress: `POST /log/{action}` endpoints for timer events (plan in `docs/plans/`).
+- All 6 operations are implemented: notes CRUD (`POST /notes`, `GET /notes` with limit/offset/`pomodoro_state` filters, `GET /notes/{id}`, `DELETE /notes/{id}`) and log endpoints (`POST /logs`, `GET /logs` with limit/offset/action/session/from/to filters).
 - `PomodoroState` enum in OpenAPI uses strings (`work`, `short_break`, `long_break`), but Go domain uses integers — translation happens at the HTTP/adapter boundary.
 
 ## Conventions
 
 - **Commit style:** Ultra-compressed conventional commits via [caveman-commit](https://github.com/malikbenkirane/skilldrift) skill — subject ≤50 chars, body only when "why" isn't obvious. Styles: `feat(scope):`, `refactor(scope):`, `docs(plan):`, `chore(domain):`.
 - **VCS:** Jujutsu (`jj`), not raw git. Use [core-commands](https://github.com/malikbenkirane/skilldrift) skill for shell commands, especially jj/git operations.
-- **Package naming:** Packages are named after their domain concept (`note`, `pomodoro`, `log`), not after patterns (`models`, `entities`). Ports follow the same rule: they're named after the storage/aggregation concept they implement (`note.Store`, `log.EventLog` in the planned split structure).
+- **Package naming:** Packages are named after their domain concept (`note`, `pomodoro`, `log`), not after patterns (`models`, `entities`). Ports follow the same rule: they're named after the storage/aggregation concept they implement (`note.Store`, `log.EventLog`).
 - **Type naming:** Domain types use `State` for aggregate roots (e.g., `note.State`), enums use the type name directly (e.g., `pomodoro.State`, `log.Action`, `log.Session`). Enums stored as raw ints get explicit `*FromStorage` converters in `port/state/sqlite` (e.g. `PomodoroStateFromStorage`) instead of scanning DB ints directly into domain enums.
 - **Error wrapping:** All errors use `fmt.Errorf("verb: %w", err)` pattern — no sentinel errors in domain; adapter-level typed errors (e.g. `note.ErrNotFound`) are declared in the adapter packages.
-- **Constructor naming:** The SQLite adapter uses `func main(file string)` as constructor, not `New*` — a known wart, candidate for a boring `New*` rename.
+- **Constructor naming:** The SQLite adapter uses boring `New*` constructors (e.g. `port/state/sqlite.New(file) (*DB, error)`).
 
 ## Gotchas
 
@@ -98,7 +98,14 @@ jj new                   # Start new change after commit
 - The `pomodoro_state` column stores Go's iota integer values (0, 1, 2), not the string names from OpenAPI. Ensure the translation layer handles this correctly when building HTTP handlers.
 `log.Action` includes `ActionUnknown` (iota 0) as a zero-value sentinel; unknown/removed values are rejected at the storage boundary via converters.
 - Out-of-range integers from SQLite must not flow silently into `pomodoro.State` — use validating `*FromStorage` converters at the storage boundary (see the discussion doc).
-- Plans in `docs/plans/` follow a specific task format with checkboxes — use the `complete-plan-execution` skill when implementing them.
+- Plans in `docs/plans/` follow a specific task format with checkboxes — use the `complete-plan-execution` skill when implementing them. Some plans are multi-file directories (e.g. `20261021_wire-http-server/`, `20261025_27_serve-debug-logging/`) with `00-index`, `deviations.md`, and `pr.md`. Others are single-issue drafts in `docs/drafts/` and issues in `docs/issues/`.
+
+## Logging
+
+- `log/slog` with a JSON handler to stderr; default level `warn`. Configured early in `cmd/vipo-server/main.go`.
+- `--debug` is sugar for `--log-level=debug`; passing both flags is a hard error (`resolveLogLevel`).
+- At debug level the HTTP middleware (`internal/app/logging.go`) logs request/response bodies, and svc handlers + sqlite stores emit `slog.Debug` diagnostics tagged with prefixes like `svc:` / `sqlite:`.
+- Tests assert these diagnostics exist (`TestSvcEmitsDebugDiagnostics`, `TestStorageEmitsDebugDiagnostics`, `TestDebugModeLogsBodiesE2E`, `internal/app/logging_test.go`) — when adding a new handler or store method, add matching debug emits or those tests will fail.
 
 ## OAPI Code Generation
 

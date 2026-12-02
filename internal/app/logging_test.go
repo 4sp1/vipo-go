@@ -42,7 +42,14 @@ func TestMiddlewareLogsAccessMetadata(t *testing.T) {
 	rec := httptest.NewRecorder()
 	mw.ServeHTTP(rec, req)
 
-	out := buf.String()
+	assertAccessMetadata(t, buf.String())
+}
+
+func assertAccessMetadata(t *testing.T, out string) {
+	t.Helper()
+	if !strings.Contains(out, `level=INFO`) {
+		t.Errorf("successful access log must be INFO, got:\n%s", out)
+	}
 	for _, want := range []string{
 		`msg="http access"`,
 		`method=POST`,
@@ -53,6 +60,43 @@ func TestMiddlewareLogsAccessMetadata(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("access log missing %q, got:\n%s", want, out)
 		}
+	}
+}
+
+func TestAccessLogLevelByStatus(t *testing.T) {
+	cases := []struct {
+		name      string
+		status    int
+		write     func(w http.ResponseWriter)
+		wantLevel string
+	}{
+		{"success", http.StatusOK, func(w http.ResponseWriter) {
+			w.WriteHeader(http.StatusOK)
+		}, "level=INFO"},
+		{"client error", http.StatusBadRequest, func(w http.ResponseWriter) {
+			http.Error(w, `{"code":"invalid_request","message":"boom"}`, http.StatusBadRequest)
+		}, "level=WARN"},
+		{"server error", http.StatusInternalServerError, func(w http.ResponseWriter) {
+			http.Error(w, "boom", http.StatusInternalServerError)
+		}, "level=ERROR"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			buf, restore := captureLogging(t)
+			defer restore()
+
+			next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				tc.write(w)
+			})
+			req := httptest.NewRequest(http.MethodGet, "/notes", nil)
+			rec := httptest.NewRecorder()
+			LoggingMiddleware(next).ServeHTTP(rec, req)
+
+			out := buf.String()
+			if !strings.Contains(out, tc.wantLevel) {
+				t.Errorf("status %d: want %s access line, got:\n%s", tc.status, tc.wantLevel, out)
+			}
+		})
 	}
 }
 

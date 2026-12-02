@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"log/slog"
 	"net/http"
@@ -52,7 +53,14 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 			status = http.StatusOK
 		}
 
-		slog.Warn("http access",
+		level := slog.LevelInfo
+		switch {
+		case status >= 500:
+			level = slog.LevelError
+		case status >= 400:
+			level = slog.LevelWarn
+		}
+		slog.Log(context.Background(), level, "http access",
 			"method", r.Method,
 			"path", r.URL.Path,
 			"status", status,

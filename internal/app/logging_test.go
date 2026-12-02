@@ -146,13 +146,14 @@ func TestMiddlewareBodiesAtDebugOnly(t *testing.T) {
 		}
 	})
 
-	t.Run("warn default hides bodies but keeps metadata", func(t *testing.T) {
+	t.Run("info default shows access line, hides bodies", func(t *testing.T) {
 		var buf bytes.Buffer
 		prev := slog.Default()
-		slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+		slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo})))
 		defer slog.SetDefault(prev)
 
 		next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusCreated)
 			_, _ = w.Write([]byte(respPayload))
 		})
 		req := httptest.NewRequest(http.MethodPost, "/notes", strings.NewReader(reqPayload))
@@ -160,11 +161,29 @@ func TestMiddlewareBodiesAtDebugOnly(t *testing.T) {
 		LoggingMiddleware(next).ServeHTTP(rec, req)
 
 		out := buf.String()
-		if !strings.Contains(out, `msg="http access"`) {
-			t.Errorf("warn: access line missing, got:\n%s", out)
+		if !strings.Contains(out, `msg="http access"`) || !strings.Contains(out, `level=INFO`) {
+			t.Errorf("info: access line missing, got:\n%s", out)
 		}
 		if strings.Contains(out, strconv.Quote(reqPayload)) || strings.Contains(out, strconv.Quote(respPayload)) {
-			t.Errorf("warn: body content leaked, got:\n%s", out)
+			t.Errorf("info: body content leaked, got:\n%s", out)
+		}
+	})
+
+	t.Run("warn default silences 2xx access line", func(t *testing.T) {
+		var buf bytes.Buffer
+		prev := slog.Default()
+		slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn})))
+		defer slog.SetDefault(prev)
+
+		next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusCreated)
+		})
+		req := httptest.NewRequest(http.MethodGet, "/notes", nil)
+		rec := httptest.NewRecorder()
+		LoggingMiddleware(next).ServeHTTP(rec, req)
+
+		if out := buf.String(); strings.Contains(out, `msg="http access"`) {
+			t.Errorf("warn: 2xx access line should be filtered, got:\n%s", out)
 		}
 	})
 }

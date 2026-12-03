@@ -74,7 +74,7 @@ func newRootCmd() *cobra.Command {
 	viper.BindPFlag("addr", serve.Flags().Lookup("addr"))
 
 	serve.Flags().Bool("debug", false, "Enable debug logging (sugar for --log-level=debug)")
-	serve.Flags().String("log-level", "info", "Log level (debug|info|warn|error)")
+	serve.Flags().String("log-level", "warn", "Log level (debug|info|warn|error)")
 
 	migrate := &cobra.Command{
 		Use:   "migrate",
@@ -114,7 +114,7 @@ func newRootCmd() *cobra.Command {
 	}
 
 	migrate.Flags().Bool("debug", false, "Enable debug logging (sugar for --log-level=debug)")
-	migrate.Flags().String("log-level", "info", "Log level (debug|info|warn|error)")
+	migrate.Flags().String("log-level", "warn", "Log level (debug|info|warn|error)")
 
 	root.AddCommand(serve, migrate)
 
@@ -131,7 +131,7 @@ func resolveLogLevel(debugChanged, debug bool, levelChanged bool, lvl string) (s
 		}
 		return slog.LevelInfo, nil
 	}
-	value := "info"
+	value := "warn"
 	if levelChanged {
 		value = lvl
 	}

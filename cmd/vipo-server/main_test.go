@@ -43,7 +43,7 @@ func TestResolveLogLevel(t *testing.T) {
 		want         slog.Level
 		wantErr      bool
 	}{
-		{"defaults", false, false, false, "", slog.LevelInfo, false},
+		{"defaults", false, false, false, "", slog.LevelWarn, false},
 		{"debug flag only", true, true, false, "", slog.LevelDebug, false},
 		{"debug flag false", true, false, false, "", slog.LevelInfo, false},
 		{"level debug", false, false, true, "debug", slog.LevelDebug, false},

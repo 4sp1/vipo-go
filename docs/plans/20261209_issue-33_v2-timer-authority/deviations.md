@@ -59,3 +59,20 @@
    the final `internal/svc/timer.go` keeps only the consolidated file:
    `now`, `stateOf`, `derive`, `commitDerived`, `mapCmdError`,
    `runCommand` plus the six handlers.
+
+## 04-sse-stream
+
+1. **Hub cancellation does not close subscriber channels.** Receiving
+   from a closed channel reads immediately as a zero-value fact, which
+   readSSE-style consumers cannot distinguish from a real event;
+   `cancel` deletes the subscriber from the fan-out map instead, and
+   buffered-but-undelivered facts simply die with the handler's request
+   scope. `close()` likewise resets the map rather than closing chans.
+2. **Route registration is a prefix divert in `NewHandler`**, now
+   `NewHandler(s *svc.Service, hub *timerHub)` — the generated router
+   was untouched, every v1 path falls through unchanged.
+3. **The stream event payload marshals the `TimerState` struct
+   directly** (not `GetTimerState200JSONResponse`, which is an alias
+   type: identical wire shape).
+4. **Server now holds the hub** (`Server.hub`) and builds
+   `svc.New(..., &subscribingStore{...})` so every commit publishes.

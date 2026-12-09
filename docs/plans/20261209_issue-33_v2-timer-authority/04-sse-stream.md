@@ -45,7 +45,7 @@ subscriber misses intermediate updates rather than stalling the truth
 stream — matches issue 34's "render from facts, don't rely on every
 tick").
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 package app
@@ -102,12 +102,12 @@ func TestTimerHubCancelStopsDelivery(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/app/ -run TestTimerHub -v`
 Expected: FAIL (`newTimerHub` undefined)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```go
 package app
@@ -174,13 +174,13 @@ func (h *timerHub) close() {
 `subs map[int]chan domtimer.Facts` on separate lines, no inline pairing
 of mu/next.)
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/app/ -run TestTimerHub -v`
 Expected: PASS (run twice to shake the race detector:
 `go test -race ./internal/app/ -run TestTimerHub`)
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(app): timed hub for stream fans`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -193,7 +193,7 @@ Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && 
 
 - Modify: `internal/app/timerhub.go` (only if tests show bugs)
 
-- [ ] **Step 1: Write supplementary tests**
+- [x] **Step 1: Write supplementary tests**
 
 Append to `timerhub_test.go`:
 
@@ -233,12 +233,12 @@ func TestTimerHubSlowSubscriberMissesNothing(t *testing.T) {
 that gets dropped by design, callers re-read — asserted by the cancel
 test.)
 
-- [ ] **Step 2: Run test to verify it passes**
+- [x] **Step 2: Run test to verify it passes**
 
 Run: `go test -race ./internal/app/ -run TestTimerHub`
 Expected: PASS
 
-- [ ] **Step 3: Commit with caveman-commit (only if code changes)**
+- [x] **Step 3: Commit with caveman-commit (only if code changes)**
 
 Message: `fix(app): hub ordering review fallout`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -258,7 +258,7 @@ The decorator implements `adaptTimer.Store`; on a successful `Commit`
 `next`. A `nil` hub passthrough is not a case — the hub is always
 constructed in `NewServer`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 package app
@@ -328,12 +328,12 @@ func TestSubscribingStorePublishesOnlyOnSuccess(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/app/ -run TestSubscribingStore -v`
 Expected: FAIL (`subscribingStore` undefined)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```go
 package app
@@ -397,12 +397,12 @@ func NewServer(dbFile string) (*Server, error) {
 `timers := &subscribingStore{base: db.SessionStore(), hub: hub}` and
 `svc.New(db.NoteStore(), db.EventLog(), timers)`.)
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `go test -race ./internal/app/ -run 'TestSubscribingStore|TestTimerHub'`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(app): publish commits to hub`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -421,7 +421,7 @@ The SSE handler (Task 5) should not reimplement derivation. Issue 33's
 svc's `derive` (so overdue announcements also get committed and the
 first event is post-derivation truth).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `internal/svc/timer_test.go`:
 
@@ -453,12 +453,12 @@ func TestServiceTimerSnapshotFactsInjectsAnnouncement(t *testing.T) {
 
 (imports gain `time` — the file already has it after Task 3.)
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/svc/ -run TestServiceTimerSnapshotFacts -v`
 Expected: FAIL (method undefined)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Append to `internal/svc/timer.go`:
 
@@ -472,12 +472,12 @@ func (s *Service) SnapshotTimerFacts(ctx context.Context) (timer.Facts, error) {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/svc/`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(svc): derivation facts for stream`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -502,7 +502,7 @@ Contract (issue 33 + 34):
    connection alive: `: heartbeat`)
 5. `request.Context().Done()` closes the writer and unsubscribes
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 package app
@@ -600,12 +600,12 @@ func TestTimerSSStreamSendsCurrentStateThenPush(t *testing.T) {
 
 (imports gain `net/http` — the file likely has it; check.)
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/app/ -run TestTimerSS -v`
 Expected: FAIL(conn…)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```go
 package app
@@ -783,12 +783,12 @@ today.)
 
 (`timers` is the `subscribingStore` from Task 3.)
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `go test -race ./internal/app/ -run 'TestTimerSS|TestTimerHub' -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(app): sse stream for facts`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -801,7 +801,7 @@ Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && 
 
 - Test: `internal/app/timer_sse_test.go` (append)
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 func TestTimerStreamHeartbeats(t *testing.T) {
@@ -872,7 +872,7 @@ func TestTimerStreamHeartbeats(t *testing.T) {
 (imports: bufio, context, httptest, strings, testing, time, svc — the
 file accumulates them across Tasks 5 and 6.)
 
-- [ ] **Step 2: Run tests to verify they pass**
+- [x] **Step 2: Run tests to verify they pass**
 
 Run: `go test -race ./internal/app/ -run TestTimerStreamHeartbeats -v`
 Expected: PASS (fast ticker needs the full e2e server path; if
@@ -881,7 +881,7 @@ server and the constructed svc, construct both handlers against one
 `Server` — hub and DB are shared there, so the two endpoints stream the
 same truth.)
 
-- [ ] **Step 3: Commit with caveman-commit**
+- [x] **Step 3: Commit with caveman-commit**
 
 Message: `test(app): heartbeat cadence`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -890,20 +890,20 @@ Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && 
 
 ### Task 7: Full suite and sub-plan completion
 
-- [ ] **Step 1: Run the full suite and vet**
+- [x] **Step 1: Run the full suite and vet**
 
 Run: `go build ./... && go test -race ./... && go vet ./...`
 Expected: all green. The stream route must not have broken any v1 e2e
 (the prefix check only diverts `/v2/timer/stream`).
 
-- [ ] **Step 2: Fix detractors properly if anything fails**
+- [x] **Step 2: Fix detractors properly if anything fails**
 
-- [ ] **Step 3: Commit with caveman-commit (only if needed)**
+- [x] **Step 3: Commit with caveman-commit (only if needed)**
 
 Message: `fix(app): sse stream review fallout`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
 
-- [ ] **Step 4: Tick the 04 checkbox in 00-index.md in a separate commit**
+- [x] **Step 4: Tick the 04 checkbox in 00-index.md in a separate commit**
 
 Edit `00-index.md`: `- [ ] 04-sse-stream` → `- [x]`. Then mktemp + Read +
 Write + `jj describe --stdin < path && rm path && jj new` with message

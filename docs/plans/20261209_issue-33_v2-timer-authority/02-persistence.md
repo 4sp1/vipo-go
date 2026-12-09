@@ -48,7 +48,7 @@ older files, so the v2 range starts at 16). The converter is the storage
 boundary: unknown integers keep failing loudly, and the new values must
 be accepted.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `internal/port/state/sqlite/converters_test.go` (add a new test
 function next to the existing table tests; do not mutate them):
@@ -85,12 +85,12 @@ func TestLogActionFromStorageSessionActions(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/port/state/sqlite/ -run TestLogActionFromStorageSessionActions`
 Expected: FAIL (constants undefined)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 In `internal/domain/state/log/entry.go`, keep the existing const block
 untouched and append a second one:
@@ -126,12 +126,12 @@ In `internal/port/state/sqlite/converters.go`, extend
 		return log.ActionSessionAnnounced, nil
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/port/state/sqlite/ ./internal/domain/state/log/ ./internal/svc/`
 Expected: PASS (enum only grows, existing consumers unaffected)
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(domain): session action enum for v2`
 Sequence: mktemp + Read + Write, then
@@ -150,7 +150,7 @@ One row enforced by `CHECK (id = 1)`, pre-seeded so the first `start`
 sees idle facts instead of a missing row. `pauses` is JSON; it keeps the
 row shape aligned with `timer.Facts` without a second table.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `internal/port/state/sqlite/db_test.go` (the file already holds
 temp-file open patterns; add this standalone test — it exercises the real
@@ -182,12 +182,12 @@ func TestMigrateCreatesPreseededSessionsRow(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/port/state/sqlite/ -run TestMigrateCreatesPreseededSessionsRow`
 Expected: FAIL (no sessions table)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Create `migrations/20261209120000_create_sessions.sql`:
 
@@ -210,12 +210,12 @@ DROP TABLE sessions;
 `migrations/embed.go` uses `//go:embed *.sql`, so no code change is
 needed; the existing `DB.Migrate` runs it.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/port/state/sqlite/`
 Expected: PASS (including the existing migration tests)
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(migrations): single-row sessions table`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -232,7 +232,7 @@ Interface-only task, mirroring the shape of
 `internal/adapter/state/note/store.go`. The domain package for the
 machine from 01 is `internal/domain/timer` (not under `state/`).
 
-- [ ] **Step 1: Write the implementation**
+- [x] **Step 1: Write the implementation**
 
 ```go
 package timer
@@ -261,12 +261,12 @@ var (
 )
 ```
 
-- [ ] **Step 2: Verify build**
+- [x] **Step 2: Verify build**
 
 Run: `go build ./...`
 Expected: clean
 
-- [ ] **Step 3: Commit with caveman-commit**
+- [x] **Step 3: Commit with caveman-commit**
 
 Message: `feat(adapter): session store port`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -285,7 +285,7 @@ The test DB runs real migrations — the idle seed comes from the
 migration itself, so `Migrate` is the correct setup rather than a
 hand-rolled table.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `internal/port/state/sqlite/session_store_test.go`:
 
@@ -366,12 +366,12 @@ func TestSessionStoreSnapshotRoundTrip(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/port/state/sqlite/ -run TestSessionStoreSnapshot -v`
 Expected: FAIL (`SessionStore`/`Commit` undefined)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `internal/port/state/sqlite/db.go`, after `EventLog()`:
 
@@ -435,12 +435,12 @@ func (s *sessionStore) Snapshot(ctx context.Context) (domtimer.Facts, error) {
 (The domain alias is `domtimer` per this plan; commit of Task 5 will use
 the matching `adaptTimer`/`domlog` imports.)
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/port/state/sqlite/ -run TestSessionStoreSnapshot -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(sqlite): session snapshot read path`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -472,7 +472,7 @@ whatever phase flavor a client decides to treat internally (break phases
 are ordinary starts by contract — issue 34), so the recorded column is
 the loop phase, not a client UI label.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `internal/port/state/sqlite/session_store_test.go` (extend the
 import block with `errors`, `adaptLog
@@ -568,12 +568,12 @@ Plus the shared pointer helper (bottom of the file):
 func ptrOf[T any](v T) *T { return &v }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/port/state/sqlite/ -run TestSessionStoreCommit -v`
 Expected: FAIL (`Commit` undefined)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Final imports for `internal/port/state/sqlite/session_store.go` after
 this task (merge with the Task 4 block):
@@ -691,12 +691,12 @@ func (s *sessionStore) Commit(ctx context.Context, prev, next domtimer.Facts, ev
 writes as SQL NULL; the CAS variant clause covers the seeded row whose
 `last_change` is NULL.)
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/port/state/sqlite/ -run TestSessionStoreCommit -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(sqlite): cas commit mirrored to log entries`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -707,20 +707,20 @@ Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && 
 
 **Files:** (no code modifications expected)
 
-- [ ] **Step 1: Run the full suite and vet**
+- [x] **Step 1: Run the full suite and vet**
 
 Run: `go build ./... && go test ./... && go vet ./...`
 Expected: all green; `TestStorageEmitsDebugDiagnostics` stays green
 (`Snapshot`/`Commit` emit `slog.Debug` with the `sqlite:` prefix).
 
-- [ ] **Step 2: Fix detractors properly if anything fails (no placeholders)**
+- [x] **Step 2: Fix detractors properly if anything fails (no placeholders)**
 
-- [ ] **Step 3: Commit with caveman-commit (only if fixes were needed)**
+- [x] **Step 3: Commit with caveman-commit (only if fixes were needed)**
 
 Message: `fix(sqlite): sessions persistence review fallout`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
 
-- [ ] **Step 4: Tick the 02 checkbox in 00-index.md in a separate commit**
+- [x] **Step 4: Tick the 02 checkbox in 00-index.md in a separate commit**
 
 Edit `docs/plans/20261209_issue-33_v2-timer-authority/00-index.md`: change
 `- [ ] 02-persistence` to `- [x] 02-persistence`. Then mktemp + Read +

@@ -1,0 +1,25 @@
+stateDiagram-v2
+    classDef idleBox padding:24px 80px,font-size:16px
+    class Idle idleBox
+
+    [*] --> Idle
+    Idle --> Running : start (duration d)
+
+    Running --> Paused : pause (clock halts)
+    Paused --> Running : resume
+    Running --> Overtime : announced end elapses, derived, clock keeps flowing
+    Overtime --> OvertimePaused : pause (clock halts)
+    OvertimePaused --> Overtime : resume
+
+    Running --> Idle
+    Paused --> Idle : stop / cancel
+    Overtime --> Idle : stop / cancel
+    OvertimePaused --> Idle : stop / cancel
+
+    note right of Overtime
+        stop is tallied, cancel untallied,
+        both leave from any phase state,
+        the clock only flows in Running
+        and Overtime so the announced end
+        can only be crossed from there
+    end note

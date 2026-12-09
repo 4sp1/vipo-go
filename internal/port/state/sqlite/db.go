@@ -28,6 +28,10 @@ func (d *DB) EventLog() *eventLog {
 	return &eventLog{db: d.db}
 }
 
+func (d *DB) SessionStore() *sessionStore {
+	return &sessionStore{db: d.db}
+}
+
 func (d *DB) Close() error {
 	return d.db.Close()
 }

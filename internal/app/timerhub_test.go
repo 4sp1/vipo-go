@@ -51,3 +51,33 @@ func TestTimerHubCancelStopsDelivery(t *testing.T) {
 	default:
 	}
 }
+
+func TestTimerHubSlowSubscriberKeepsOrdering(t *testing.T) {
+	hub := newTimerHub()
+	defer hub.close()
+
+	ch, cancel := hub.subscribe()
+	defer cancel()
+
+	first := domtimer.Facts{Status: domtimer.StatusRunning}
+	second := domtimer.Facts{Status: domtimer.StatusPaused, Duration: 2}
+	hub.publish(first)
+	hub.publish(second)
+
+	select {
+	case got := <-ch:
+		if got.Status != domtimer.StatusRunning {
+			t.Fatalf("first fact not delivered in order: %+v", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("no first event")
+	}
+	select {
+	case got := <-ch:
+		if got.Status != domtimer.StatusPaused {
+			t.Fatalf("second fact missing: %+v", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("no second event")
+	}
+}

@@ -36,7 +36,7 @@ The fact tuple is the single source of truth 02 persists and 03 returns to
 clients. Statuses follow the state machine in issue 33 ("The state
 machine"): only `Running` and `Overtime` have a flowing clock.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 package timer
@@ -68,12 +68,12 @@ func TestStatusHasFlowingClock(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/domain/timer/ -run TestStatusHasFlowingClock -v`
 Expected: FAIL (types do not exist)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```go
 // Package timer derives the authoritative pomodoro loop state from an
@@ -117,12 +117,12 @@ func (f Facts) Flowing() bool {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/domain/timer/ -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Use `core-commands` commit sequence:
 
@@ -144,7 +144,7 @@ Pause halts the clock: only time spent in flowing states counts toward the
 announced duration (issue 33, "pause actually stops the clock"). This fuel
 is what makes the disconnect case derivable later.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 func TestEffectiveElapsed(t *testing.T) {
@@ -210,12 +210,12 @@ func TestEffectiveElapsed(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/domain/timer/ -run TestEffectiveElapsed -v`
 Expected: FAIL (method undefined)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Add to `internal/domain/timer/facts.go`:
 
@@ -244,12 +244,12 @@ func (f Facts) EffectiveElapsed(now time.Time) time.Duration {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/domain/timer/ -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(domain): paused-aware elapsed derivation`
 Sequence: mktemp, Read, Write, `jj describe --stdin < path && rm path && jj new`
@@ -270,7 +270,7 @@ announcement time — the boundary itself, not the moment a later caller
 queried. Re-deriving already-overtime facts emits nothing, so the
 persistence layer's reconnect trigger is idempotent by construction.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 func TestDeriveAnnouncement(t *testing.T) {
@@ -328,12 +328,12 @@ func TestDeriveAnnouncement(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/domain/timer/ -run TestDeriveAnnouncement -v`
 Expected: FAIL
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```go
 package timer
@@ -386,12 +386,12 @@ func Derive(f Facts, now time.Time) (Facts, []Event) {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/domain/timer/ -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(domain): derived announcement into overtime`
 Sequence: mktemp, Read, Write, `jj describe --stdin < path && rm path && jj new`
@@ -410,7 +410,7 @@ is rejected") and carries the client-announced duration. Duration must be
 positive; a zero or negative announcement is a validation error, decided at
 the domain level rather than the HTTP layer so no caller gets it wrong.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 func TestApplyStart(t *testing.T) {
@@ -446,12 +446,12 @@ func TestApplyStart(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/domain/timer/ -run TestApplyStart -v`
 Expected: FAIL
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```go
 // Command errors the machine issues. Domain issues typed errors; the
@@ -490,12 +490,12 @@ func Apply(f Facts, cmd any, now time.Time) (Facts, []Event, error) {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/domain/timer/ -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(domain): start command, idle-only`
 Sequence: mktemp, Read, Write, `jj describe --stdin < path && rm path && jj new`
@@ -514,7 +514,7 @@ Pause halts the clock; resume reopens it. Both are idempotent (issue 33,
 flowing phase are no-ops that return current facts without events. Pausing
 in overtime is legal; the deadline simply cannot advance while paused.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 func TestApplyPauseResume(t *testing.T) {
@@ -591,12 +591,12 @@ func TestApplyPauseResume(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/domain/timer/ -run TestApplyPauseResume -v`
 Expected: FAIL
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```go
 // Pause halts the clock of an active phase.
@@ -656,12 +656,12 @@ Replace the `default:` branch tail of `Apply` and add the cases:
 Declare nothing new in Task 5: `ErrNotActive` is already declared in the
 Task 4 var block.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/domain/timer/ -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(domain): idempotent pause-resume intervals`
 Sequence: mktemp, Read, Write, `jj describe --stdin < path && rm path && jj new`
@@ -681,7 +681,7 @@ of previous clients); cancel is the untallied leave. Both clear to idle.
 Cancel still emits an event so 02 can log the untallied fact (issue 33,
 "cancel logged").
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 func TestApplyStopCancel(t *testing.T) {
@@ -729,12 +729,12 @@ func TestApplyStopCancel(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/domain/timer/ -run TestApplyStopCancel -v`
 Expected: FAIL
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```go
 // Stop ends the active phase now and tallies it, no matter how short its
@@ -771,12 +771,12 @@ Note the facts zeroing: idle facts keep `StartedAt`/`Duration` of the last
 phase for display purposes (03 will decide what the snapshot shows), but
 pauses are cleared because no interval may outlive its phase.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/domain/timer/ -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(domain): tallied stop and untallied cancel`
 Sequence: mktemp, Read, Write, `jj describe --stdin < path && rm path && jj new`
@@ -798,7 +798,7 @@ fuzzy `seconds` int), `tallied`. Build it from facts plus the emitted
 event so the log entry is self-contained and needs no sessions row
 to interpret.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 func TestPayload(t *testing.T) {
@@ -845,12 +845,12 @@ func TestPayload(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./internal/domain/timer/ -run TestPayload -v`
 Expected: FAIL
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```go
 package timer
@@ -885,12 +885,12 @@ func Payload(f Facts, ev Event) Payload {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./internal/domain/timer/ -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(domain): fact tuple payload for mirrors`
 Sequence: mktemp, Read, Write, `jj describe --stdin < path && rm path && jj new`
@@ -901,7 +901,7 @@ Sequence: mktemp, Read, Write, `jj describe --stdin < path && rm path && jj new`
 
 **Files:** (none modified)
 
-- [ ] **Step 1: Run the full test suite and vet**
+- [x] **Step 1: Run the full test suite and vet**
 
 Run: `go build ./... && go test ./... && go vet ./...`
 Expected: all green. The domain package must not import anything outside
@@ -909,11 +909,11 @@ the standard library — verify with
 `go list -deps ./internal/domain/timer | grep -v '^internal/' | grep github || echo clean`
 Expected: `clean` (stdlib only, per the domain rule in `AGENTS.md`).
 
-- [ ] **Step 2: Fix and rerun if anything fails**
+- [x] **Step 2: Fix and rerun if anything fails**
 
 No placeholder fixes; every failure gets a real fix now.
 
-- [ ] **Step 3: Commit with caveman-commit (only if fixes were needed)**
+- [x] **Step 3: Commit with caveman-commit (only if fixes were needed)**
 
 Message: `fix(domain): timer machine review fallout`
 Sequence: mktemp, Read, Write, `jj describe --stdin < path && rm path && jj new`

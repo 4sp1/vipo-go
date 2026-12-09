@@ -550,3 +550,81 @@ func TestDebugModeLogsBodiesE2E(t *testing.T) {
 		t.Errorf("debug mode missing access/body lines, got:\n%s", out)
 	}
 }
+
+func v2TimerState(t *testing.T, srv *Server, method, path string, body any, wantStatus int) oapi.TimerState {
+	t.Helper()
+	w, b := doRequest(t, srv.Handler, method, path, body)
+	assertStatus(t, w, wantStatus)
+	var st oapi.TimerState
+	decodeJSON(t, b, &st)
+	return st
+}
+
+func TestV2TimerCommandFlowE2E(t *testing.T) {
+	srv := setupTestServer(t)
+
+	st := v2TimerState(t, srv, http.MethodGet, "/v2/timer/state", nil, 200)
+	if st.Status != oapi.Idle {
+		t.Fatalf("status = %q, want idle", st.Status)
+	}
+
+	st = v2TimerState(t, srv, http.MethodPost, "/v2/timer/start", map[string]any{"duration_ms": 60000}, 200)
+	if st.Status != oapi.Running {
+		t.Fatalf("status = %q, want running", st.Status)
+	}
+	if st.ServerTime.IsZero() {
+		t.Fatal("server_time must be set")
+	}
+	if st.StartedAt == nil {
+		t.Fatal("started_at must be set when running")
+	}
+
+	st = v2TimerState(t, srv, http.MethodPost, "/v2/timer/pause", nil, 200)
+	if st.Status != oapi.Paused {
+		t.Fatalf("after pause: %q", st.Status)
+	}
+	if len(st.Pauses) != 1 || st.Pauses[0].ResumedAt != nil {
+		t.Fatalf("pauses = %+v, want one open interval", st.Pauses)
+	}
+
+	st = v2TimerState(t, srv, http.MethodPost, "/v2/timer/resume", nil, 200)
+	if st.Status != oapi.Running {
+		t.Fatalf("after resume: %q", st.Status)
+	}
+	if len(st.Pauses) != 1 || st.Pauses[0].ResumedAt == nil {
+		t.Fatalf("pauses = %+v, want one closed interval", st.Pauses)
+	}
+
+	st = v2TimerState(t, srv, http.MethodPost, "/v2/timer/stop", nil, 200)
+	if st.Status != oapi.Idle {
+		t.Fatalf("after stop: %q", st.Status)
+	}
+}
+
+func TestV2TimerStartConflictE2E(t *testing.T) {
+	srv := setupTestServer(t)
+
+	v2TimerState(t, srv, http.MethodPost, "/v2/timer/start", map[string]any{"duration_ms": 60000}, 200)
+	w, b := doRequest(t, srv.Handler, http.MethodPost, "/v2/timer/start", map[string]any{"duration_ms": 60000})
+	assertStatus(t, w, 409)
+	assertCode(t, b, "timer_not_idle")
+}
+
+func TestV2TimerStartInvalidDurationE2E(t *testing.T) {
+	srv := setupTestServer(t)
+
+	w, b := doRequest(t, srv.Handler, http.MethodPost, "/v2/timer/start", map[string]any{"duration_ms": 0})
+	assertStatus(t, w, 400)
+	assertCode(t, b, "invalid_timer_duration")
+}
+
+func TestV2TimerIdempotentNoopsE2E(t *testing.T) {
+	srv := setupTestServer(t)
+
+	for _, path := range []string{"/v2/timer/pause", "/v2/timer/resume", "/v2/timer/stop", "/v2/timer/cancel"} {
+		st := v2TimerState(t, srv, http.MethodPost, path, nil, 200)
+		if st.Status != oapi.Idle {
+			t.Fatalf("%s: status = %q, want idle no-op", path, st.Status)
+		}
+	}
+}

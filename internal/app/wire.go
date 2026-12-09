@@ -34,7 +34,8 @@ func NewHandler(s *svc.Service, hub *timerHub) http.Handler {
 		},
 	})
 
-	return LoggingMiddleware(routeStream(s, hub, oapi.Handler(strictHandler)))}
+	return LoggingMiddleware(routeStream(s, hub, oapi.Handler(strictHandler)))
+}
 
 // routeStream diverts the SSE endpoint (not expressible through the
 // generated strict router) before delegating everything else.

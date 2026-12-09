@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	svc "github.com/4sp1/vipo-go/internal/svc"
 )
 
 func readSSE(t *testing.T, br *bufio.Reader) (string, []string) {
@@ -82,6 +84,45 @@ func TestTimerStreamSendsCurrentStateThenPush(t *testing.T) {
 		select {
 		case <-deadline:
 			t.Fatal("never observed running state on the stream")
+		default:
+		}
+	}
+}
+
+func TestTimerStreamHeartbeats(t *testing.T) {
+	srv := setupTestServer(t)
+	ts := httptest.NewServer(timerStreamHandler(
+		svc.New(srv.DB.NoteStore(), srv.DB.EventLog(), &subscribingStore{base: srv.DB.SessionStore(), hub: srv.hub}),
+		srv.hub,
+		50*time.Millisecond,
+	))
+	defer ts.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ts.URL, nil)
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	resp, err := ts.Client().Do(req)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	defer resp.Body.Close()
+
+	br := bufio.NewReader(resp.Body)
+	deadline := time.After(3 * time.Second)
+	for {
+		ev, data := readSSE(t, br)
+		if ev == "ping" {
+			if !strings.Contains(strings.Join(data, ""), "server_time") {
+				t.Fatalf("ping payload: %s", strings.Join(data, ""))
+			}
+			return
+		}
+		select {
+		case <-deadline:
+			t.Fatal("no heartbeat within 3s")
 		default:
 		}
 	}

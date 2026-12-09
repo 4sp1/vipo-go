@@ -10,7 +10,7 @@ Sub-plans (execution order):
 
 - [x] 01-domain-machine — pure derivation state machine in `internal/domain/timer`
 - [x] 02-persistence — `sessions` migration, Action enum growth, SessionStore + CAS + mirroring
-- [ ] 03-commands-api — `/v2` command handlers + `GET /v2/timer/state` via oapi
+- [x] 03-commands-api — `/v2` command handlers + `GET /v2/timer/state` via oapi
 - [ ] 04-sse-stream — broadcaster, SSE handler, heartbeats, first-event sync
 - [ ] 05-docs-and-reader — docs update/new docs + issue 36 log-reader migration
 

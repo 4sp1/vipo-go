@@ -48,7 +48,7 @@ Repo-relevant facts:
 - Modify: `internal/app/apperr/wire.go` (append cases)
 - Test: `internal/app/apperr/codes_test.go` (append), `internal/app/apperr/wire_test.go` (append)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `internal/app/apperr/codes_test.go`:
 
@@ -116,12 +116,12 @@ func TestWireV2TimerErrors(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `go test ./internal/app/apperr/ -run 'TestWireV2TimerErrors|TestV2TimerCodeStrings'`
 Expected: FAIL (constants and types undefined)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `internal/app/apperr/codes.go` — extend the const block and `String()`:
 
@@ -194,12 +194,12 @@ func (e *ErrTimerNotImplemented) Error() string { return "timer: not implemented
 
 (`errors.go` imports gain `domtimer "github.com/4sp1/vipo-go/internal/domain/timer"`.)
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `go test ./internal/app/apperr/ ./internal/svc/`
 Expected: PASS
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(app): timer error taxonomy for v2`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -218,7 +218,7 @@ Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && 
 - Modify: any `svc.New` test call sites (search: `grep -rn "svc.New(" internal/ cmd/`)
 - Test: `go build ./...` gates everything
 
-- [ ] **Step 1: Edit openapi.json**
+- [x] **Step 1: Edit openapi.json**
 
 Add to `components/schemas`:
 
@@ -329,14 +329,14 @@ are the same shape minus `requestBody`, each with a distinct
 `200 TimerState` and `400 Error` responses only (they are idempotent
 no-ops otherwise, so no 409s by design).
 
-- [ ] **Step 2: Regenerate**
+- [x] **Step 2: Regenerate**
 
 Run: `go generate ./internal/port/oapi/`
 Expected: `oapi_types.gen.go` and `oapi_server.gen.go` update; build now
 fails on `internal/svc` (missing StrictServerInterface methods). Do not
 commit yet — proceed to the stub step within this task.
 
-- [ ] **Step 3: Add the stub handlers and wire the store**
+- [x] **Step 3: Add the stub handlers and wire the store**
 
 `internal/svc/service.go`:
 
@@ -471,13 +471,13 @@ func TimerStateFromDomain(f domtimer.Facts, serverTime time.Time) (oapi.TimerSta
 func pt(t time.Time) *time.Time { return &t }
 ```
 
-- [ ] **Step 4: Verify the full tree builds**
+- [x] **Step 4: Verify the full tree builds**
 
 Run: `go generate ./internal/port/oapi/ && go build ./... && go test ./...`
 Expected: all green (handlers exist as typed stubs; `ErrTimerNotImplemented`
 maps to 500; `TestTimerErrorWiring`-style tests from Task 1 pass).
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(oapi): timer command endpoints for v2`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -502,7 +502,7 @@ Behaviors, in order:
 5. `Stop/Cancel` on idle: idempotent 200 no-op; valid on active machines
 6. all responses carry `TimerState` with fresh `ServerTime`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `internal/svc/timer_test.go` — the fake here is a minimal
 in-memory `adaptTimer.Store` double using the same pattern as the port
@@ -598,12 +598,12 @@ func TestServiceTimerStartValidDuration(t *testing.T) {
 `utc` may go unused if no test in this file needs it yet — delete it if
 the linter flags it, Task 4's e2e and the conflict test cover the rest.)
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `go test ./internal/svc/ -run TestServiceTimer -v`
 Expected: FAIL (stubs return ErrTimerNotImplemented)
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Replace `internal/svc/timer.go` entirely. The final file consists of: the
 header (imports: `context`, `errors`, `log/slog`, `time`, `adaptTimer`,
@@ -868,12 +868,12 @@ func (s *Service) GetTimerState(ctx context.Context, _ oapi.GetTimerStateRequest
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `go test ./internal/svc/ -v`
 Expected: PASS (diagnostics tests still green — every handler emits `svc:`)
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `feat(svc): timer command behavior`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -886,7 +886,7 @@ Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && 
 
 - Test: `internal/app/e2e_test.go` (append)
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 E2E via the real migration-backed DB (helper from
 `internal/app/testdb_helper_test.go`):
@@ -987,12 +987,12 @@ setup function instead of inventing names). A `start` with idle-seeded
 CAS from scratch exercises `ErrCompareFailed`-free winding; 409 via the
 conflict path confirms `ErrTimerNotIdle` wiring end to end.
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `go test ./internal/app/ -run TestV2Timer -v`
 Expected: FAIL (stubs return 500)
 
-- [ ] **Step 3: Implement whatever the failures indicate**
+- [x] **Step 3: Implement whatever the failures indicate**
 
 `ErrTimerNotImplemented` → remove from stubs by finishing Task 3 (if
 inadvertently skipped) or fix helper mismatches. `409` mapping lives in
@@ -1001,7 +1001,7 @@ inadvertently skipped) or fix helper mismatches. `409` mapping lives in
 Run: `go test ./internal/app/ -run TestV2Timer -v`
 Expected: PASS
 
-- [ ] **Step 4: Verify latest state includes tallied mirrors**
+- [x] **Step 4: Verify latest state includes tallied mirrors**
 
 With `TestV2TimerCommandFlowE2E`'s fresh stop: hit
 `GET /v1/logs?action=session_stopped` cannot express string enums (v1
@@ -1009,7 +1009,7 @@ semantics are ints at the storage layer). Assert through the sqlite
 mirror helper instead (already covered in 02's `TestSessionStoreCommitCASMirrorsEvents`)
 — e2e here suffices by status alone. No further code.
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Message: `test(app): v2 timer command e2e`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -1018,20 +1018,20 @@ Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && 
 
 ### Task 5: Full suite + sub-plan completion
 
-- [ ] **Step 1: Run the full suite and vet**
+- [x] **Step 1: Run the full suite and vet**
 
 Run: `go build ./... && go test ./... && go vet ./...`
 Expected: all green including `TestSvcEmitsDebugDiagnostics`
 (new handlers use `slog.Debug("svc: ...")`).
 
-- [ ] **Step 2: Fix detractors properly if anything fails**
+- [x] **Step 2: Fix detractors properly if anything fails**
 
-- [ ] **Step 3: Commit with caveman-commit (only if needed)**
+- [x] **Step 3: Commit with caveman-commit (only if needed)**
 
 Message: `fix(svc): timer commands review fallout`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
 
-- [ ] **Step 4: Tick the 03 checkbox in 00-index.md in a separate commit**
+- [x] **Step 4: Tick the 03 checkbox in 00-index.md in a separate commit**
 
 Edit `00-index.md`: `- [ ] 03-commands-api` → `- [x]`. Then mktemp + Read +
 Write + `jj describe --stdin < path && rm path && jj new` with message

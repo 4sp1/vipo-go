@@ -7,7 +7,8 @@ import (
 	"github.com/4sp1/vipo-go/internal/domain/state/pomodoro"
 )
 
-func TestPomodoroStateFromStorage(t *testing.T) {	tests := []struct {
+func TestPomodoroStateFromStorage(t *testing.T) {
+	tests := []struct {
 		name    string
 		input   int64
 		want    pomodoro.State

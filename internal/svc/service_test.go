@@ -10,8 +10,8 @@ import (
 	"time"
 
 	adaptLog "github.com/4sp1/vipo-go/internal/adapter/state/log"
-	adaptTimer "github.com/4sp1/vipo-go/internal/adapter/state/timer"
 	adaptNote "github.com/4sp1/vipo-go/internal/adapter/state/note"
+	adaptTimer "github.com/4sp1/vipo-go/internal/adapter/state/timer"
 	domlog "github.com/4sp1/vipo-go/internal/domain/state/log"
 	domnote "github.com/4sp1/vipo-go/internal/domain/state/note"
 	"github.com/4sp1/vipo-go/internal/domain/state/pomodoro"

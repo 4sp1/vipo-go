@@ -42,10 +42,11 @@ Repo-relevant facts the implementer must know:
 - Modify: `internal/port/state/sqlite/converters.go`
 - Test: `internal/port/state/sqlite/converters_test.go`
 
-Six new contiguous values after the existing ones (existing iota 0..6, so
-7..12), per the sequel decisions in `00-index.md`. The converter is the
-storage boundary: unknown integers keep failing loudly, and the new
-values must be accepted.
+Six new contiguous values starting past any legacy DB content
+(existing iota 0..6; raw 7 recorded the removed `new_note` action in
+older files, so the v2 range starts at 16). The converter is the storage
+boundary: unknown integers keep failing loudly, and the new values must
+be accepted.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -56,14 +57,14 @@ function next to the existing table tests; do not mutate them):
 func TestLogActionFromStorageSessionActions(t *testing.T) {
 	cases := []struct {
 		raw  int64
-		want domlog.Action
+		want log.Action
 	}{
-		{7, domlog.ActionSessionStarted},
-		{8, domlog.ActionSessionPaused},
-		{9, domlog.ActionSessionResumed},
-		{10, domlog.ActionSessionStopped},
-		{11, domlog.ActionSessionCancelled},
-		{12, domlog.ActionSessionAnnounced},
+		{16, log.ActionSessionStarted},
+		{17, log.ActionSessionPaused},
+		{18, log.ActionSessionResumed},
+		{19, log.ActionSessionStopped},
+		{20, log.ActionSessionCancelled},
+		{21, log.ActionSessionAnnounced},
 	}
 	for _, tc := range cases {
 		got, err := LogActionFromStorage(tc.raw)
@@ -77,6 +78,9 @@ func TestLogActionFromStorageSessionActions(t *testing.T) {
 	}
 	if _, err := LogActionFromStorage(13); err == nil {
 		t.Error("13 must stay rejected")
+	}
+	if _, err := LogActionFromStorage(22); err == nil {
+		t.Error("22 must stay rejected")
 	}
 }
 ```
@@ -93,7 +97,9 @@ untouched and append a second one:
 
 ```go
 const (
-	ActionSessionStarted Action = iota + 7
+	// Base 16: legacy DBs recorded other semantics on 7..12 (e.g. the
+	// removed new_note action as 7), so v2 values start well past them.
+	ActionSessionStarted Action = iota + 16
 	ActionSessionPaused
 	ActionSessionResumed
 	ActionSessionStopped

@@ -34,6 +34,18 @@ func LogActionFromStorage(v int64) (log.Action, error) {
 		return log.ActionResume, nil
 	case log.ActionSelect:
 		return log.ActionSelect, nil
+	case log.ActionSessionStarted:
+		return log.ActionSessionStarted, nil
+	case log.ActionSessionPaused:
+		return log.ActionSessionPaused, nil
+	case log.ActionSessionResumed:
+		return log.ActionSessionResumed, nil
+	case log.ActionSessionStopped:
+		return log.ActionSessionStopped, nil
+	case log.ActionSessionCancelled:
+		return log.ActionSessionCancelled, nil
+	case log.ActionSessionAnnounced:
+		return log.ActionSessionAnnounced, nil
 	default:
 		return log.Action(0), fmt.Errorf("invalid log action from storage: %d", v)
 	}

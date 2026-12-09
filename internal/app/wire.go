@@ -9,7 +9,7 @@ import (
 	"github.com/4sp1/vipo-go/internal/svc"
 )
 
-func NewHandler(s *svc.Service) http.Handler {
+func NewHandler(s *svc.Service, hub *timerHub) http.Handler {
 	strictHandler := oapi.NewStrictHandlerWithOptions(s, nil, oapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 			w.Header().Set("Content-Type", "application/json")
@@ -34,5 +34,17 @@ func NewHandler(s *svc.Service) http.Handler {
 		},
 	})
 
-	return LoggingMiddleware(oapi.Handler(strictHandler))
+	return LoggingMiddleware(routeStream(s, hub, oapi.Handler(strictHandler)))}
+
+// routeStream diverts the SSE endpoint (not expressible through the
+// generated strict router) before delegating everything else.
+func routeStream(s *svc.Service, hub *timerHub, next http.Handler) http.Handler {
+	stream := timerStreamHandler(s, hub, timerHeartbeatInterval)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v2/timer/stream" {
+			stream.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

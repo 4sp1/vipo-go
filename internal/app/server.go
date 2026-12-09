@@ -23,7 +23,7 @@ func NewServer(dbFile string) (*Server, error) {
 	hub := newTimerHub()
 	timers := &subscribingStore{base: db.SessionStore(), hub: hub}
 	s := svc.New(db.NoteStore(), db.EventLog(), timers)
-	handler := NewHandler(s)
+	handler := NewHandler(s, hub)
 
 	return &Server{
 		DB:      db,

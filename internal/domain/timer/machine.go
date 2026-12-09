@@ -64,6 +64,31 @@ type Start struct {
 	Duration time.Duration
 }
 
+// Pause halts the clock of an active phase.
+type Pause struct{}
+
+// Resume reopens a paused phase; it returns the phase to the region it was
+// paused in (running back to running, overtime back to overtime).
+type Resume struct{}
+
+func pauseTarget(f Facts) Status {
+	if f.Status == StatusOvertime || f.Status == StatusOvertimePaused {
+		return StatusOvertimePaused
+	}
+	return StatusPaused
+}
+
+func resumeTarget(f Facts) Status {
+	if f.Status == StatusOvertimePaused {
+		return StatusOvertime
+	}
+	return StatusRunning
+}
+
+func isActive(f Facts) bool {
+	return f.Status != StatusIdle
+}
+
 // Apply is the single command entry point of the machine.
 func Apply(f Facts, cmd any, now time.Time) (Facts, []Event, error) {
 	switch c := cmd.(type) {
@@ -80,6 +105,29 @@ func Apply(f Facts, cmd any, now time.Time) (Facts, []Event, error) {
 		f.Pauses = nil
 		f.LastChange = now
 		return f, []Event{{Kind: EventStarted, At: now}}, nil
+	case Pause:
+		if !isActive(f) {
+			return f, nil, ErrNotActive
+		}
+		if f.Status == StatusPaused || f.Status == StatusOvertimePaused {
+			return f, nil, nil
+		}
+		f.Status = pauseTarget(f)
+		f.Pauses = append(f.Pauses, PauseInterval{PausedAt: now})
+		f.LastChange = now
+		return f, []Event{{Kind: EventPaused, At: now}}, nil
+	case Resume:
+		if !isActive(f) {
+			return f, nil, ErrNotActive
+		}
+		if f.Status != StatusPaused && f.Status != StatusOvertimePaused {
+			return f, nil, nil
+		}
+		last := len(f.Pauses) - 1
+		f.Pauses[last].ResumedAt = now
+		f.Status = resumeTarget(f)
+		f.LastChange = now
+		return f, []Event{{Kind: EventResumed, At: now}}, nil
 	default:
 		return f, nil, fmt.Errorf("timer: unknown command %T", cmd)
 	}

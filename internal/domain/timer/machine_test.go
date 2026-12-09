@@ -90,3 +90,78 @@ func TestApplyStart(t *testing.T) {
 		}
 	})
 }
+
+func TestApplyPauseResume(t *testing.T) {
+	start := time.Date(2026, 12, 9, 9, 0, 0, 0, time.UTC)
+	running := Facts{Status: StatusRunning, StartedAt: start, Duration: 25 * time.Minute}
+	pausedAt := start.Add(5 * time.Minute)
+	resumedAt := start.Add(9 * time.Minute)
+
+	t.Run("pause opens interval", func(t *testing.T) {
+		got, events, err := Apply(running, Pause{}, pausedAt)
+		if err != nil {
+			t.Fatalf("err = %v", err)
+		}
+		if got.Status != StatusPaused {
+			t.Fatalf("status = %d", got.Status)
+		}
+		if len(got.Pauses) != 1 || !got.Pauses[0].PausedAt.Equal(pausedAt) || !got.Pauses[0].ResumedAt.IsZero() {
+			t.Fatalf("pauses = %+v", got.Pauses)
+		}
+		if len(events) != 1 || events[0].Kind != EventPaused {
+			t.Fatalf("events = %+v", events)
+		}
+	})
+
+	t.Run("resume closes interval", func(t *testing.T) {
+		paused, _, _ := Apply(running, Pause{}, pausedAt)
+		got, events, err := Apply(paused, Resume{}, resumedAt)
+		if err != nil {
+			t.Fatalf("err = %v", err)
+		}
+		if got.Status != StatusRunning || !got.Pauses[0].ResumedAt.Equal(resumedAt) {
+			t.Fatalf("facts = %+v", got)
+		}
+		if len(events) != 1 || events[0].Kind != EventResumed {
+			t.Fatalf("events = %+v", events)
+		}
+	})
+
+	t.Run("pause is idempotent", func(t *testing.T) {
+		paused, _, _ := Apply(running, Pause{}, pausedAt)
+		got, events, err := Apply(paused, Pause{}, pausedAt.Add(time.Minute))
+		if err != nil || got.Status != StatusPaused || len(events) != 0 {
+			t.Fatalf("err = %v, facts = %+v, events = %+v", err, got, events)
+		}
+	})
+
+	t.Run("resume is idempotent", func(t *testing.T) {
+		got, events, err := Apply(running, Resume{}, resumedAt)
+		if err != nil || got.Status != StatusRunning || len(events) != 0 {
+			t.Fatalf("err = %v, facts = %+v, events = %+v", err, got, events)
+		}
+	})
+
+	t.Run("pause rejected from idle", func(t *testing.T) {
+		if _, _, err := Apply(Facts{Status: StatusIdle}, Pause{}, pausedAt); err == nil {
+			t.Fatal("want error")
+		}
+	})
+
+	t.Run("resume in overtime leaves overtime region", func(t *testing.T) {
+		overtime := Facts{
+			Status:     StatusOvertime,
+			StartedAt:  start,
+			Duration:   25 * time.Minute,
+			LastChange: start.Add(26 * time.Minute),
+		}
+		op, _, _ := Apply(overtime, Pause{}, start.Add(27*time.Minute))
+		if op.Status != StatusOvertimePaused {
+			t.Fatalf("status = %d, want overtime paused", op.Status)
+		}
+		got, _, err := Apply(op, Resume{}, start.Add(28*time.Minute))
+		if err != nil || got.Status != StatusOvertime {
+			t.Fatalf("err = %v, status = %d", err, got.Status)
+		}
+	})
+}

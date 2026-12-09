@@ -155,3 +155,11 @@ func (s *Service) CancelTimer(ctx context.Context, _ oapi.CancelTimerRequestObje
 	}
 	return oapi.CancelTimer200JSONResponse(st), nil
 }
+
+// SnapshotTimerFacts returns the post-derivation facts, committing any
+// overdue announcement. Exported so app-layer non-JSON consumers (the
+// SSE stream) reuse the same derivation path as the JSON endpoints.
+func (s *Service) SnapshotTimerFacts(ctx context.Context) (timer.Facts, error) {
+	f, _, err := s.derive(ctx)
+	return f, err
+}

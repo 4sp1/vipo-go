@@ -150,3 +150,25 @@ func TestServiceTimerNoopsFromIdle(t *testing.T) {
 		})
 	}
 }
+
+func TestServiceTimerSnapshotFactsInjectsAnnouncement(t *testing.T) {
+	start := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+	store := &fakeTimerStore{facts: domtimer.Facts{
+		Status:     domtimer.StatusRunning,
+		StartedAt:  start,
+		Duration:   time.Second,
+		LastChange: start,
+	}}
+	s := New(nil, nil, store)
+
+	f, err := s.SnapshotTimerFacts(context.Background())
+	if err != nil {
+		t.Fatalf("SnapshotTimerFacts: %v", err)
+	}
+	if f.Status != domtimer.StatusOvertime {
+		t.Fatalf("status = %d, want overtime", f.Status)
+	}
+	if store.commits != 1 {
+		t.Fatalf("commits = %d, want 1 (the announcement)", store.commits)
+	}
+}

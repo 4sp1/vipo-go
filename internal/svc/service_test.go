@@ -10,6 +10,7 @@ import (
 	"time"
 
 	adaptLog "github.com/4sp1/vipo-go/internal/adapter/state/log"
+	adaptTimer "github.com/4sp1/vipo-go/internal/adapter/state/timer"
 	adaptNote "github.com/4sp1/vipo-go/internal/adapter/state/note"
 	domlog "github.com/4sp1/vipo-go/internal/domain/state/log"
 	domnote "github.com/4sp1/vipo-go/internal/domain/state/note"
@@ -78,8 +79,12 @@ type stubEventLog struct {
 	adaptLog.EventLog
 }
 
+type stubTimerStore struct {
+	adaptTimer.Store
+}
+
 func TestNewService(t *testing.T) {
-	s := New(&recordingNoteStore{}, &stubEventLog{})
+	s := New(&recordingNoteStore{}, &stubEventLog{}, &stubTimerStore{})
 	if s == nil {
 		t.Fatal("New returned nil")
 	}
@@ -112,7 +117,7 @@ func TestCreateNote(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			store := newRecordingNoteStore()
-			s := New(store, &stubEventLog{})
+			s := New(store, &stubEventLog{}, &stubTimerStore{})
 
 			resp, err := s.CreateNote(context.Background(), oapi.CreateNoteRequestObject{
 				Body: &tt.body,
@@ -147,7 +152,7 @@ func TestCreateNote(t *testing.T) {
 
 func TestGetNote(t *testing.T) {
 	store := newRecordingNoteStore()
-	s := New(store, &stubEventLog{})
+	s := New(store, &stubEventLog{}, &stubTimerStore{})
 
 	n := domnote.State{
 		Note:      "fetch me",
@@ -175,7 +180,7 @@ func TestGetNote(t *testing.T) {
 
 func TestGetNoteNotFound(t *testing.T) {
 	store := newRecordingNoteStore()
-	s := New(store, &stubEventLog{})
+	s := New(store, &stubEventLog{}, &stubTimerStore{})
 
 	_, err := s.GetNote(context.Background(), oapi.GetNoteRequestObject{Id: 999})
 
@@ -186,7 +191,7 @@ func TestGetNoteNotFound(t *testing.T) {
 
 func TestDeleteNote(t *testing.T) {
 	store := newRecordingNoteStore()
-	s := New(store, &stubEventLog{})
+	s := New(store, &stubEventLog{}, &stubTimerStore{})
 
 	n := domnote.State{
 		Note:     "delete me",
@@ -212,7 +217,7 @@ func TestDeleteNote(t *testing.T) {
 
 func TestDeleteNoteNotFound(t *testing.T) {
 	store := newRecordingNoteStore()
-	s := New(store, &stubEventLog{})
+	s := New(store, &stubEventLog{}, &stubTimerStore{})
 
 	_, err := s.DeleteNote(context.Background(), oapi.DeleteNoteRequestObject{Id: 999})
 
@@ -223,7 +228,7 @@ func TestDeleteNoteNotFound(t *testing.T) {
 
 func TestListNotesDefaultLimitOffset(t *testing.T) {
 	store := newRecordingNoteStore()
-	s := New(store, &stubEventLog{})
+	s := New(store, &stubEventLog{}, &stubTimerStore{})
 
 	for i := 0; i < 60; i++ {
 		store.AddNote(context.Background(), domnote.State{
@@ -258,7 +263,7 @@ func TestListNotesDefaultLimitOffset(t *testing.T) {
 }
 
 func TestListNotesInvalidLimit(t *testing.T) {
-	s := New(newRecordingNoteStore(), &stubEventLog{})
+	s := New(&recordingNoteStore{}, &stubEventLog{}, &stubTimerStore{})
 
 	badLimit := 0
 	_, err := s.ListNotes(context.Background(), oapi.ListNotesRequestObject{
@@ -278,7 +283,7 @@ func TestListNotesInvalidLimit(t *testing.T) {
 }
 
 func TestListNotesInvalidOffset(t *testing.T) {
-	s := New(newRecordingNoteStore(), &stubEventLog{})
+	s := New(&recordingNoteStore{}, &stubEventLog{}, &stubTimerStore{})
 
 	badOffset := -1
 	_, err := s.ListNotes(context.Background(), oapi.ListNotesRequestObject{
@@ -291,7 +296,7 @@ func TestListNotesInvalidOffset(t *testing.T) {
 
 func TestListNotesByPomodoroState(t *testing.T) {
 	store := newRecordingNoteStore()
-	s := New(store, &stubEventLog{})
+	s := New(store, &stubEventLog{}, &stubTimerStore{})
 
 	store.AddNote(context.Background(), domnote.State{Note: "work", Pomodoro: pomodoro.Work})
 	store.AddNote(context.Background(), domnote.State{Note: "break", Pomodoro: pomodoro.ShortBreak})
@@ -317,7 +322,7 @@ func TestListNotesByPomodoroState(t *testing.T) {
 }
 
 func TestListNotesInvalidPomodoroState(t *testing.T) {
-	s := New(newRecordingNoteStore(), &stubEventLog{})
+	s := New(&recordingNoteStore{}, &stubEventLog{}, &stubTimerStore{})
 
 	badState := oapi.PomodoroState("invalid")
 	_, err := s.ListNotes(context.Background(), oapi.ListNotesRequestObject{
@@ -379,7 +384,7 @@ func (e *recordingEventLog) ListEntries(_ context.Context, params adaptLog.ListP
 
 func TestCreateLogEntry(t *testing.T) {
 	logs := newRecordingEventLog()
-	s := New(newRecordingNoteStore(), logs)
+	s := New(&recordingNoteStore{}, logs, &stubTimerStore{})
 
 	payload := map[string]any{"key": "value"}
 	body := oapi.CreateLogEntryRequest{
@@ -411,7 +416,7 @@ func TestCreateLogEntry(t *testing.T) {
 }
 
 func TestCreateLogEntryInvalidAction(t *testing.T) {
-	s := New(newRecordingNoteStore(), newRecordingEventLog())
+	s := New(newRecordingNoteStore(), newRecordingEventLog(), &stubTimerStore{})
 
 	body := oapi.CreateLogEntryRequest{
 		Action:  "invalid",
@@ -427,7 +432,7 @@ func TestCreateLogEntryInvalidAction(t *testing.T) {
 }
 
 func TestCreateLogEntryInvalidSession(t *testing.T) {
-	s := New(newRecordingNoteStore(), newRecordingEventLog())
+	s := New(newRecordingNoteStore(), newRecordingEventLog(), &stubTimerStore{})
 
 	body := oapi.CreateLogEntryRequest{
 		Action:  oapi.Start,
@@ -444,7 +449,7 @@ func TestCreateLogEntryInvalidSession(t *testing.T) {
 
 func TestCreateLogEntryNilPayload(t *testing.T) {
 	logs := newRecordingEventLog()
-	s := New(newRecordingNoteStore(), logs)
+	s := New(&recordingNoteStore{}, logs, &stubTimerStore{})
 
 	body := oapi.CreateLogEntryRequest{
 		Action:  oapi.Start,
@@ -469,7 +474,7 @@ func TestCreateLogEntryNilPayload(t *testing.T) {
 
 func TestListLogEntries(t *testing.T) {
 	logs := newRecordingEventLog()
-	s := New(newRecordingNoteStore(), logs)
+	s := New(&recordingNoteStore{}, logs, &stubTimerStore{})
 
 	for i := 0; i < 5; i++ {
 		_, _ = logs.AddEntry(context.Background(), domlog.Entry{
@@ -504,7 +509,7 @@ func TestListLogEntries(t *testing.T) {
 
 func TestListLogEntriesDefaultLimitOffset(t *testing.T) {
 	logs := newRecordingEventLog()
-	s := New(newRecordingNoteStore(), logs)
+	s := New(&recordingNoteStore{}, logs, &stubTimerStore{})
 
 	for i := 0; i < 60; i++ {
 		_, _ = logs.AddEntry(context.Background(), domlog.Entry{
@@ -534,7 +539,7 @@ func TestListLogEntriesDefaultLimitOffset(t *testing.T) {
 }
 
 func TestListLogEntriesInvalidLimit(t *testing.T) {
-	s := New(newRecordingNoteStore(), newRecordingEventLog())
+	s := New(newRecordingNoteStore(), newRecordingEventLog(), &stubTimerStore{})
 
 	badLimit := 0
 	_, err := s.ListLogEntries(context.Background(), oapi.ListLogEntriesRequestObject{
@@ -546,7 +551,7 @@ func TestListLogEntriesInvalidLimit(t *testing.T) {
 }
 
 func TestListLogEntriesInvalidOffset(t *testing.T) {
-	s := New(newRecordingNoteStore(), newRecordingEventLog())
+	s := New(newRecordingNoteStore(), newRecordingEventLog(), &stubTimerStore{})
 
 	badOffset := -1
 	_, err := s.ListLogEntries(context.Background(), oapi.ListLogEntriesRequestObject{
@@ -559,7 +564,7 @@ func TestListLogEntriesInvalidOffset(t *testing.T) {
 
 func TestListLogEntriesFilterByAction(t *testing.T) {
 	logs := newRecordingEventLog()
-	s := New(newRecordingNoteStore(), logs)
+	s := New(&recordingNoteStore{}, logs, &stubTimerStore{})
 
 	_, _ = logs.AddEntry(context.Background(), domlog.Entry{Action: domlog.ActionStart, Session: domlog.SessionWork, Timestamp: time.Now()})
 	_, _ = logs.AddEntry(context.Background(), domlog.Entry{Action: domlog.ActionPause, Session: domlog.SessionWork, Timestamp: time.Now()})
@@ -583,7 +588,7 @@ func TestListLogEntriesFilterByAction(t *testing.T) {
 
 func TestListLogEntriesFilterBySession(t *testing.T) {
 	logs := newRecordingEventLog()
-	s := New(newRecordingNoteStore(), logs)
+	s := New(&recordingNoteStore{}, logs, &stubTimerStore{})
 
 	_, _ = logs.AddEntry(context.Background(), domlog.Entry{Action: domlog.ActionStart, Session: domlog.SessionWork, Timestamp: time.Now()})
 	_, _ = logs.AddEntry(context.Background(), domlog.Entry{Action: domlog.ActionStart, Session: domlog.SessionShortBreak, Timestamp: time.Now()})
@@ -607,7 +612,7 @@ func TestListLogEntriesFilterBySession(t *testing.T) {
 
 func TestListLogEntriesFilterByTimeRange(t *testing.T) {
 	logs := newRecordingEventLog()
-	s := New(newRecordingNoteStore(), logs)
+	s := New(&recordingNoteStore{}, logs, &stubTimerStore{})
 
 	_, _ = logs.AddEntry(context.Background(), domlog.Entry{Action: domlog.ActionStart, Session: domlog.SessionWork, Timestamp: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)})
 	_, _ = logs.AddEntry(context.Background(), domlog.Entry{Action: domlog.ActionStart, Session: domlog.SessionWork, Timestamp: time.Date(2026, 1, 1, 0, 1, 30, 0, time.UTC)})
@@ -633,7 +638,7 @@ func TestListLogEntriesFilterByTimeRange(t *testing.T) {
 }
 
 func TestListLogEntriesInvalidAction(t *testing.T) {
-	s := New(newRecordingNoteStore(), newRecordingEventLog())
+	s := New(newRecordingNoteStore(), newRecordingEventLog(), &stubTimerStore{})
 
 	badAction := oapi.LogAction("invalid")
 	_, err := s.ListLogEntries(context.Background(), oapi.ListLogEntriesRequestObject{
@@ -645,7 +650,7 @@ func TestListLogEntriesInvalidAction(t *testing.T) {
 }
 
 func TestListLogEntriesInvalidSession(t *testing.T) {
-	s := New(newRecordingNoteStore(), newRecordingEventLog())
+	s := New(newRecordingNoteStore(), newRecordingEventLog(), &stubTimerStore{})
 
 	badSession := oapi.PomodoroState("invalid")
 	_, err := s.ListLogEntries(context.Background(), oapi.ListLogEntriesRequestObject{
@@ -658,7 +663,7 @@ func TestListLogEntriesInvalidSession(t *testing.T) {
 
 func TestListLogEntriesFromTruncatesToSecond(t *testing.T) {
 	logs := newRecordingEventLog()
-	s := New(newRecordingNoteStore(), logs)
+	s := New(&recordingNoteStore{}, logs, &stubTimerStore{})
 
 	_, _ = logs.AddEntry(context.Background(), domlog.Entry{
 		Action:    domlog.ActionStart,
@@ -687,7 +692,7 @@ func TestListLogEntriesFromTruncatesToSecond(t *testing.T) {
 
 func TestListLogEntriesToCeilsToSecond(t *testing.T) {
 	logs := newRecordingEventLog()
-	s := New(newRecordingNoteStore(), logs)
+	s := New(&recordingNoteStore{}, logs, &stubTimerStore{})
 
 	_, _ = logs.AddEntry(context.Background(), domlog.Entry{
 		Action:    domlog.ActionStart,
@@ -716,7 +721,7 @@ func TestListLogEntriesToCeilsToSecond(t *testing.T) {
 
 func TestListLogEntriesBoundaryExactSecond(t *testing.T) {
 	logs := newRecordingEventLog()
-	s := New(newRecordingNoteStore(), logs)
+	s := New(&recordingNoteStore{}, logs, &stubTimerStore{})
 
 	_, _ = logs.AddEntry(context.Background(), domlog.Entry{
 		Action:    domlog.ActionStart,
@@ -744,7 +749,7 @@ func TestListLogEntriesBoundaryExactSecond(t *testing.T) {
 }
 
 func TestListNotesLimitBoundary(t *testing.T) {
-	s := New(newRecordingNoteStore(), &stubEventLog{})
+	s := New(&recordingNoteStore{}, &stubEventLog{}, &stubTimerStore{})
 
 	limit := 1
 	resp, err := s.ListNotes(context.Background(), oapi.ListNotesRequestObject{
@@ -770,7 +775,7 @@ func TestListNotesLimitBoundary(t *testing.T) {
 }
 
 func TestListLogEntriesLimitBoundary(t *testing.T) {
-	s := New(newRecordingNoteStore(), newRecordingEventLog())
+	s := New(newRecordingNoteStore(), newRecordingEventLog(), &stubTimerStore{})
 
 	limit := 1
 	resp, err := s.ListLogEntries(context.Background(), oapi.ListLogEntriesRequestObject{
@@ -814,7 +819,7 @@ func svcWithTestDB(t *testing.T) *Service {
 	if err := db.Migrate(context.Background()); err != nil {
 		t.Fatalf("Migrate: %v", err)
 	}
-	return New(db.NoteStore(), db.EventLog())
+	return New(db.NoteStore(), db.EventLog(), db.SessionStore())
 }
 
 func TestSvcEmitsDebugDiagnostics(t *testing.T) {

@@ -19,7 +19,7 @@ func NewServer(dbFile string) (*Server, error) {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
 
-	s := svc.New(db.NoteStore(), db.EventLog())
+	s := svc.New(db.NoteStore(), db.EventLog(), db.SessionStore())
 	handler := NewHandler(s)
 
 	return &Server{

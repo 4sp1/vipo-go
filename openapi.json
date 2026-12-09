@@ -296,6 +296,202 @@
           }
         }
       }
+    },
+    "/v2/timer/state": {
+      "get": {
+        "summary": "Current timer state",
+        "operationId": "getTimerState",
+        "tags": [
+          "timer"
+        ],
+        "responses": {
+          "200": {
+            "description": "Current timer state after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimerState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/timer/start": {
+      "post": {
+        "summary": "Start a pomodoro phase",
+        "operationId": "startTimer",
+        "tags": [
+          "timer"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimerStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current timer state after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimerState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A phase is already active; start requires idle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/timer/pause": {
+      "post": {
+        "summary": "Pause the running phase",
+        "operationId": "pauseTimer",
+        "tags": [
+          "timer"
+        ],
+        "responses": {
+          "200": {
+            "description": "Current timer state after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimerState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/timer/resume": {
+      "post": {
+        "summary": "Resume the paused phase",
+        "operationId": "resumeTimer",
+        "tags": [
+          "timer"
+        ],
+        "responses": {
+          "200": {
+            "description": "Current timer state after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimerState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/timer/stop": {
+      "post": {
+        "summary": "End the phase now and tally it",
+        "operationId": "stopTimer",
+        "tags": [
+          "timer"
+        ],
+        "responses": {
+          "200": {
+            "description": "Current timer state after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimerState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/timer/cancel": {
+      "post": {
+        "summary": "Leave the phase without tallying it",
+        "operationId": "cancelTimer",
+        "tags": [
+          "timer"
+        ],
+        "responses": {
+          "200": {
+            "description": "Current timer state after the operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimerState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -381,12 +577,22 @@
       },
       "LogAction": {
         "type": "string",
-        "enum": ["start", "pause", "reset", "expire", "resume", "select"],
-        "description": "Timer event action. 'new_note' is excluded — use POST /notes instead."
+        "enum": [
+          "start",
+          "pause",
+          "reset",
+          "expire",
+          "resume",
+          "select"
+        ],
+        "description": "Timer event action. 'new_note' is excluded \u2014 use POST /notes instead."
       },
       "CreateLogEntryRequest": {
         "type": "object",
-        "required": ["action", "session"],
+        "required": [
+          "action",
+          "session"
+        ],
         "properties": {
           "action": {
             "$ref": "#/components/schemas/LogAction"
@@ -402,7 +608,12 @@
       },
       "LogEntry": {
         "type": "object",
-        "required": ["id", "action", "session", "timestamp"],
+        "required": [
+          "id",
+          "action",
+          "session",
+          "timestamp"
+        ],
         "properties": {
           "id": {
             "type": "integer",
@@ -435,6 +646,89 @@
           },
           "total": {
             "type": "integer"
+          }
+        }
+      },
+      "TimerStatus": {
+        "type": "string",
+        "enum": [
+          "idle",
+          "running",
+          "paused",
+          "overtime",
+          "overtime_paused"
+        ]
+      },
+      "TimerPauseInterval": {
+        "type": "object",
+        "required": [
+          "paused_at"
+        ],
+        "properties": {
+          "paused_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resumed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "TimerState": {
+        "type": "object",
+        "required": [
+          "status",
+          "duration_ms",
+          "pauses",
+          "server_time"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/TimerStatus"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "announced_end": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pauses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimerPauseInterval"
+            }
+          },
+          "last_change": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TimerStartRequest": {
+        "type": "object",
+        "required": [
+          "duration_ms"
+        ],
+        "properties": {
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
           }
         }
       }

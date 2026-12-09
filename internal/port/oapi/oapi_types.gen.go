@@ -58,6 +58,33 @@ func (e PomodoroState) Valid() bool {
 	}
 }
 
+// Defines values for TimerStatus.
+const (
+	Idle           TimerStatus = "idle"
+	Overtime       TimerStatus = "overtime"
+	OvertimePaused TimerStatus = "overtime_paused"
+	Paused         TimerStatus = "paused"
+	Running        TimerStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the TimerStatus enum.
+func (e TimerStatus) Valid() bool {
+	switch e {
+	case Idle:
+		return true
+	case Overtime:
+		return true
+	case OvertimePaused:
+		return true
+	case Paused:
+		return true
+	case Running:
+		return true
+	default:
+		return false
+	}
+}
+
 // CreateLogEntryRequest defines model for CreateLogEntryRequest.
 type CreateLogEntryRequest struct {
 	// Action Timer event action. 'new_note' is excluded — use POST /notes instead.
@@ -126,6 +153,31 @@ type NoteList struct {
 // PomodoroState Pomodoro timer state
 type PomodoroState string
 
+// TimerPauseInterval defines model for TimerPauseInterval.
+type TimerPauseInterval struct {
+	PausedAt  time.Time  `json:"paused_at"`
+	ResumedAt *time.Time `json:"resumed_at,omitempty"`
+}
+
+// TimerStartRequest defines model for TimerStartRequest.
+type TimerStartRequest struct {
+	DurationMs int64 `json:"duration_ms"`
+}
+
+// TimerState defines model for TimerState.
+type TimerState struct {
+	AnnouncedEnd *time.Time           `json:"announced_end,omitempty"`
+	DurationMs   int64                `json:"duration_ms"`
+	LastChange   *time.Time           `json:"last_change,omitempty"`
+	Pauses       []TimerPauseInterval `json:"pauses"`
+	ServerTime   time.Time            `json:"server_time"`
+	StartedAt    *time.Time           `json:"started_at,omitempty"`
+	Status       TimerStatus          `json:"status"`
+}
+
+// TimerStatus defines model for TimerStatus.
+type TimerStatus string
+
 // ListLogEntriesParams defines parameters for ListLogEntries.
 type ListLogEntriesParams struct {
 	Action  *LogAction     `form:"action,omitempty" json:"action,omitempty"`
@@ -152,3 +204,6 @@ type CreateLogEntryJSONRequestBody = CreateLogEntryRequest
 
 // CreateNoteJSONRequestBody defines body for CreateNote for application/json ContentType.
 type CreateNoteJSONRequestBody = CreateNoteRequest
+
+// StartTimerJSONRequestBody defines body for StartTimer for application/json ContentType.
+type StartTimerJSONRequestBody = TimerStartRequest

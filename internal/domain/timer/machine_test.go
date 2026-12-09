@@ -165,3 +165,52 @@ func TestApplyPauseResume(t *testing.T) {
 		}
 	})
 }
+
+func TestApplyStopCancel(t *testing.T) {
+	start := time.Date(2026, 12, 9, 9, 0, 0, 0, time.UTC)
+	stopAt := start.Add(30 * time.Minute)
+
+	t.Run("stop from running tallies", func(t *testing.T) {
+		running := Facts{Status: StatusRunning, StartedAt: start, Duration: 25 * time.Minute, LastChange: start}
+		got, events, err := Apply(running, Stop{}, stopAt)
+		if err != nil {
+			t.Fatalf("err = %v", err)
+		}
+		if got.Status != StatusIdle {
+			t.Fatalf("status = %d", got.Status)
+		}
+		if len(events) != 1 || events[0].Kind != EventStopped {
+			t.Fatalf("events = %+v", events)
+		}
+	})
+
+	t.Run("stop in overtime is legal", func(t *testing.T) {
+		ot := Facts{
+			Status:     StatusOvertime,
+			StartedAt:  start,
+			Duration:   25 * time.Minute,
+			LastChange: start.Add(25 * time.Minute),
+		}
+		got, events, err := Apply(ot, Stop{}, stopAt)
+		if err != nil || got.Status != StatusIdle || len(events) != 1 || events[0].Kind != EventStopped {
+			t.Fatalf("err = %v facts = %+v events = %+v", err, got, events)
+		}
+	})
+
+	t.Run("cancel untallied emits cancelled event", func(t *testing.T) {
+		running := Facts{Status: StatusRunning, StartedAt: start, Duration: 25 * time.Minute, LastChange: start}
+		got, events, err := Apply(running, Cancel{}, stopAt)
+		if err != nil || got.Status != StatusIdle {
+			t.Fatalf("err = %v facts = %+v", err, got)
+		}
+		if len(events) != 1 || events[0].Kind != EventCancelled {
+			t.Fatalf("events = %+v", events)
+		}
+	})
+
+	t.Run("stop idle is rejected", func(t *testing.T) {
+		if _, _, err := Apply(Facts{Status: StatusIdle}, Stop{}, stopAt); err == nil {
+			t.Fatal("want error")
+		}
+	})
+}

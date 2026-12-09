@@ -89,6 +89,14 @@ func isActive(f Facts) bool {
 	return f.Status != StatusIdle
 }
 
+// Stop ends the active phase now and tallies it, no matter how short its
+// effective elapsed time was (tallied short sessions are supported).
+type Stop struct{}
+
+// Cancel leaves the active phase without tallying it. Still an event: a
+// phase that was started and canceled is something that happened.
+type Cancel struct{}
+
 // Apply is the single command entry point of the machine.
 func Apply(f Facts, cmd any, now time.Time) (Facts, []Event, error) {
 	switch c := cmd.(type) {
@@ -128,6 +136,22 @@ func Apply(f Facts, cmd any, now time.Time) (Facts, []Event, error) {
 		f.Status = resumeTarget(f)
 		f.LastChange = now
 		return f, []Event{{Kind: EventResumed, At: now}}, nil
+	case Stop:
+		if !isActive(f) {
+			return f, nil, ErrNotActive
+		}
+		f.Status = StatusIdle
+		f.Pauses = nil
+		f.LastChange = now
+		return f, []Event{{Kind: EventStopped, At: now}}, nil
+	case Cancel:
+		if !isActive(f) {
+			return f, nil, ErrNotActive
+		}
+		f.Status = StatusIdle
+		f.Pauses = nil
+		f.LastChange = now
+		return f, []Event{{Kind: EventCancelled, At: now}}, nil
 	default:
 		return f, nil, fmt.Errorf("timer: unknown command %T", cmd)
 	}

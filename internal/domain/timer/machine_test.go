@@ -58,3 +58,35 @@ func TestDeriveAnnouncement(t *testing.T) {
 		}
 	})
 }
+
+func TestApplyStart(t *testing.T) {
+	idle := Facts{Status: StatusIdle}
+	at := time.Date(2026, 12, 9, 9, 0, 0, 0, time.UTC)
+
+	t.Run("starts from idle", func(t *testing.T) {
+		got, events, err := Apply(idle, Start{Duration: 25 * time.Minute}, at)
+		if err != nil {
+			t.Fatalf("err = %v", err)
+		}
+		if got.Status != StatusRunning || !got.StartedAt.Equal(at) || got.Duration != 25*time.Minute {
+			t.Fatalf("facts = %+v", got)
+		}
+		if len(events) != 1 || events[0].Kind != EventStarted {
+			t.Fatalf("events = %+v", events)
+		}
+	})
+
+	t.Run("rejects while running", func(t *testing.T) {
+		running := Facts{Status: StatusRunning, StartedAt: at}
+		_, _, err := Apply(running, Start{Duration: 25 * time.Minute}, at)
+		if err == nil {
+			t.Fatal("want error")
+		}
+	})
+
+	t.Run("rejects non-positive duration", func(t *testing.T) {
+		if _, _, err := Apply(idle, Start{Duration: 0}, at); err == nil {
+			t.Fatal("want error for zero duration")
+		}
+	})
+}

@@ -12,7 +12,7 @@ Sub-plans (execution order):
 - [x] 02-persistence — `sessions` migration, Action enum growth, SessionStore + CAS + mirroring
 - [x] 03-commands-api — `/v2` command handlers + `GET /v2/timer/state` via oapi
 - [x] 04-sse-stream — broadcaster, SSE handler, heartbeats, first-event sync
-- [ ] 05-docs-and-reader — docs update/new docs + issue 36 log-reader migration
+- [x] 05-docs-and-reader — docs update/new docs + issue 36 log-reader migration
 
 Concurrent-eligible batches: none — each sub-plan depends on the previous
 (01 defines the fact types 02 persists, 03 wires 02's store into handlers,

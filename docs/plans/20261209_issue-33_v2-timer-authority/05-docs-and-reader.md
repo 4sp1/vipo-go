@@ -39,7 +39,7 @@ Repo-relevant facts:
 
 - Modify: `docs/issues/36.md` (inventory + findings)
 
-- [ ] **Step 1: Inventory the repo for direct DB access**
+- [x] **Step 1: Inventory the repo for direct DB access**
 
 Run each; record findings in the issue:
 
@@ -63,7 +63,7 @@ grep -rn "sessions" --include="*.go" internal/port/state/sqlite/session_store.go
 
 Expected: `sessionStore` queries only `from sessions where id = 1`.
 
-- [ ] **Step 2: Record the inventory in docs/issues/36.md**
+- [x] **Step 2: Record the inventory in docs/issues/36.md**
 
 Append an `## Inventory (2026-12-09)` section:
 
@@ -85,7 +85,7 @@ Append an `## Inventory (2026-12-09)` section:
   issue stays open until that migration is confirmed done.
 ```
 
-- [ ] **Step 3: Commit with caveman-commit**
+- [x] **Step 3: Commit with caveman-commit**
 
 Message: `docs(issue): 36 reader inventory`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -104,7 +104,7 @@ New documentation the acceptance criterion calls for: one file carrying
 stays as the design-time discussion record), and (c) the supported
 access paths from Task 1. Issue links point to 33 for full rationale.
 
-- [ ] **Step 1: Write the document**
+- [x] **Step 1: Write the document**
 
 Content outline (write it in full, prose allowed to breathe; THIS IS
 the structure — headings, not placeholders):
@@ -142,7 +142,7 @@ the structure — headings, not placeholders):
 Each subsection 2-6 sentences minimum; the doc must stand alone for a
 client author who never reads the issues.
 
-- [ ] **Step 2: Verify the doc renders sanely**
+- [x] **Step 2: Verify the doc renders sanely**
 
 Run: `cat docs/timer-authority.md | head -20分手` — replace with
 
@@ -152,7 +152,7 @@ head -20 docs/timer-authority.md
 
 Expected: heading + framing paragraph readable as-is.
 
-- [ ] **Step 3: Commit with caveman-commit**
+- [x] **Step 3: Commit with caveman-commit**
 
 Message: `docs: timer authority concepts`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -167,7 +167,7 @@ Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && 
 
 Stale claims to fix, precisely:
 
-- [ ] **Step 1: Update the architecture tree**
+- [x] **Step 1: Update the architecture tree**
 
 The tree gains (in correct spots):
 
@@ -191,7 +191,7 @@ And the app/ section adds:
 │   ├── wire.go            # NewHandler (stream route divert) → http.Handler
 ```
 
-- [ ] **Step 2: Update stale claims**
+- [x] **Step 2: Update stale claims**
 
 - Overview: "Manages pomodoro sessions, notes, and timer event logs. API-first design with an OpenAPI spec driving endpoint definitions." → "Owns the authoritative pomodoro loop for clients (v2): stores notes (v1), stores per-client log entries (v1), keeps timer state, decides facts; clients decide intent. API-first design with an OpenAPI spec driving endpoint definitions."
 - `AGENTS.md:81` "All 6 operations are implemented" → updated block:
@@ -238,12 +238,12 @@ And the app/ section adds:
   passes with the stream (it does; the route divert passes through
   `LoggingMiddleware`).
 
-- [ ] **Step 3: Verify the suite stays green (docs-only, but cheap)**
+- [x] **Step 3: Verify the suite stays green (docs-only, but cheap)**
 
 Run: `go build ./... && go test ./...`
 Expected: green (docs-only, sanity)
 
-- [ ] **Step 4: Commit with caveman-commit**
+- [x] **Step 4: Commit with caveman-commit**
 
 Message: `docs(agents): v2 authority framing`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
@@ -252,16 +252,16 @@ Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && 
 
 ### Task 4: tick sub-plan and index
 
-- [ ] **Step 1: Tick the plan's own checkboxes** (`05-docs-and-reader.md`
+- [x] **Step 1: Tick the plan's own checkboxes** (`05-docs-and-reader.md`
   steps themselves), then `00-index.md`: `- [ ] 05-docs-and-reader` →
   `- [x]`, and the header note that the plan series is complete.
 
-- [ ] **Step 2: Commit with caveman-commit**
+- [x] **Step 2: Commit with caveman-commit**
 
 Message: `docs(plans): mark 05-docs-and-reader done in v2-timer-authority`
 Sequence: mktemp + Read + Write, then `jj describe --stdin < path && rm path && jj new`
 
-- [ ] **Step 3: Full suite one last time**
+- [x] **Step 3: Full suite one last time**
 
 Run: `go build ./... && go test ./... && go vet ./...`
 Expected: all green; report the series completion with the deviations

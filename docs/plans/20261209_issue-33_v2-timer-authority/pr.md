@@ -87,5 +87,23 @@ real strict handler over a migrated in-memory DB.
 
 - Authentication/authorization for `/v2`: shipping unauthenticated by
   design; open questions collected in `docs/issues/35.md`.
-- The external direct-SQL log reader (issue 36) migrates onto
-  `GET /v1/logs` + `GET /v2/timer/state` outside this repo.
+- The direct-SQL log reader (issue 36) — **what is and is not done**:
+  - Server side is fully implemented: `GET /v1/logs` already serves
+    the v2 mirror entries (they are ordinary `log_entries` rows with
+    `ActionSession*` actions 16..21 and the fact tuple as payload —
+    `cancel` untallied, announcements back-dated), `GET
+    /v2/timer/state` gives the one-shot live tuple, `GET
+    /v2/timer/stream` the push stream; every truth change is mirrored
+    in the same transaction as the sessions CAS, so the log API alone
+    yields a complete history needing no other table. Table shapes
+    (`log_entries`, `sessions`) are declared internal contract from
+    v2 on.
+  - The pending work is the reader, which lives **outside this repo**:
+    it used to read the SQLite file directly and must switch its
+    queries to `GET /v1/logs` (history/tally) and `GET /v2/timer/state`
+    (live tuple). That migration cannot be done from here because the
+    consumer's code is not in this repository — hence issue 33's log
+    API criterion stays partially marked and 36.md stays open until
+    the consumer confirms the switch. Migration note for the consumer:
+    legacy rows with `action = 7` record the removed new_note action;
+    v2 actions start at 16.

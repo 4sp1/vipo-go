@@ -46,5 +46,20 @@ func Wire(err error) (code Code, message string, status int) {
 		return CodeInvalidRequest, invalidReq.Error(), 400
 	}
 
+	var notIdle *svcerrors.ErrTimerNotIdle
+	if errors.As(err, &notIdle) {
+		return CodeTimerNotIdle, notIdle.Error(), 409
+	}
+
+	var invalidDur *svcerrors.ErrInvalidTimerDuration
+	if errors.As(err, &invalidDur) {
+		return CodeInvalidTimerDuration, invalidDur.Error(), 400
+	}
+
+	var notImplemented *svcerrors.ErrTimerNotImplemented
+	if errors.As(err, &notImplemented) {
+		return CodeTimerNotImplemented, notImplemented.Error(), 500
+	}
+
 	return Code(-1), err.Error(), 500
 }

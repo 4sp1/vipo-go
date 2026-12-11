@@ -8,6 +8,8 @@ import (
 	domlog "github.com/4sp1/vipo-go/internal/domain/state/log"
 	domnote "github.com/4sp1/vipo-go/internal/domain/state/note"
 	"github.com/4sp1/vipo-go/internal/domain/state/pomodoro"
+	"github.com/4sp1/vipo-go/migrations"
+	"github.com/pressly/goose/v3"
 )
 
 func testNote(text string) (n domnote.State) {
@@ -67,5 +69,33 @@ func TestMigrateIdempotent(t *testing.T) {
 	}
 	if err := db.Migrate(context.Background()); err != nil {
 		t.Fatalf("Migrate 2: %v", err)
+	}
+}
+
+func TestMigrateDownRemovesSessions(t *testing.T) {
+	db, err := New(":memory:")
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	defer db.Close()
+
+	if err := db.Migrate(context.Background()); err != nil {
+		t.Fatalf("Migrate: %v", err)
+	}
+
+	provider, err := goose.NewProvider(goose.DialectSQLite3, db.db, migrations.FS)
+	if err != nil {
+		t.Fatalf("goose provider: %v", err)
+	}
+	if _, err := provider.Down(context.Background()); err != nil {
+		t.Fatalf("goose down: %v", err)
+	}
+
+	var name string
+	err = db.db.QueryRow(
+		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sessions'",
+	).Scan(&name)
+	if err == nil {
+		t.Fatal("sessions table still present after down-migration")
 	}
 }

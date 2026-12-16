@@ -31,3 +31,19 @@ func TestCodeError(t *testing.T) {
 		t.Errorf("Error() = %q, want 'note_not_found'", c.Error())
 	}
 }
+
+func TestV2TimerCodeStrings(t *testing.T) {
+	cases := []struct {
+		code Code
+		want string
+	}{
+		{CodeTimerNotIdle, "timer_not_idle"},
+		{CodeInvalidTimerDuration, "invalid_timer_duration"},
+		{CodeTimerNotImplemented, "timer_not_implemented"},
+	}
+	for _, tc := range cases {
+		if got := tc.code.String(); got != tc.want {
+			t.Errorf("%d.String() = %q, want %q", tc.code, got, tc.want)
+		}
+	}
+}

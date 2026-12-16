@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Vipo Server — a Go backend for a Pomodoro timer tracking application. Manages pomodoro sessions, notes, and timer event logs. API-first design with an OpenAPI spec driving endpoint definitions.
+Vipo Server — a Go backend for a Pomodoro timer tracking application. Since v2 it is the **time master** for one shared pomodoro loop: it owns timer truth (validation, timestamps, announcements) while clients decide intent and render time locally. Also stores notes (v1) and per-client log entries (v1). API-first design with an OpenAPI spec driving endpoint definitions; see `docs/timer-authority.md` for the v2 concepts.
 
 ## Architecture
 
@@ -14,25 +14,31 @@ internal/
 │   ├── pomodoro/state.go  # Session state enum
 │   ├── note/note.go       # Note aggregate
 │   └── log/entry.go       # Event log entries
+├── domain/timer/          # Derivation machine (facts, Apply, Derive)
 ├── adapter/state/
 │   ├── note/store.go      # note.Store port interface + ErrNotFound
-│   └── log/eventlog.go    # log.EventLog port interface + ErrNotFound
+│   ├── log/eventlog.go    # log.EventLog port interface + ErrNotFound
+│   └── timer/store.go     # timer.Store port (CAS commit) + ErrNotFound/ErrCompareFailed
 ├── port/state/sqlite/     # SQLite implementation (shared *DB wrapper)
-│   ├── db.go              # New(file) → *DB, NoteStore(), EventLog(), Migrate()
+│   ├── db.go              # New(file) → *DB, NoteStore(), EventLog(), SessionStore(), Migrate()
 │   ├── note_store.go      # note.Store implementation
 │   ├── event_log.go       # log.EventLog implementation
+│   ├── session_store.go   # timer.Store implementation (CAS + log mirroring)
 │   ├── converters.go      # *FromStorage enum converters
 │   └── migrations.go      # goose v3 Provider runner
 ├── port/oapi/             # Generated OAPI types/server
 │   ├── oapi_types.gen.go / oapi_server.gen.go
 │   └── http/translate.go  # OAPI ↔ domain enum translation
 ├── svc/                   # Service layer (StrictServerInterface impl)
-│   ├── service.go         # 6 handlers
+│   ├── service.go         # v1 handlers + timer.go v2 command handlers
 │   └── errors.go          # Validation error types
 ├── app/                   # Application wiring
 │   ├── apperr/            # Error code taxonomy + Wire()
-│   ├── wire.go            # NewHandler → http.Handler
-│   └── server.go          # NewServer → *Server
+│   ├── timerhub.go        # Stream fan-out hub (non-blocking publisher)
+│   ├── timer_sse.go       # GET /v2/timer/stream SSE handler
+│   ├── timer_stream route diversion lives in wire.go
+│   ├── wire.go            # NewHandler (stream route divert) → http.Handler
+│   └── server.go          # NewServer → *Server (owns the hub)
 cmd/
 └── vipo-server/main.go    # cobra CLI (serve + migrate)
 migrations/
@@ -71,14 +77,15 @@ jj new                   # Start new change after commit
 
 - **Migration tool:** Goose v3 — `migrations/` dir with `.sql` files using `-- +goose Up`/`-- +goose Down` annotations.
 - **In-app runner:** `goose.NewProvider(goose.DialectSQLite3, db, fsys)` + `provider.Up(ctx)` runs on startup via `DB.Migrate(ctx)`. Migrations are embedded via `//go:embed` in `migrations/embed.go`.
-- **Tables:** `notes (id INTEGER PK AUTOINCREMENT, note TEXT NOT NULL, pomodoro_state INTEGER NOT NULL, created_at INTEGER NOT NULL)` and `log_entries (id INTEGER PK AUTOINCREMENT, action INTEGER NOT NULL, session INTEGER NOT NULL, payload TEXT NOT NULL, timestamp INTEGER NOT NULL)`.
+- **Tables:** `notes (id INTEGER PK AUTOINCREMENT, note TEXT NOT NULL, pomodoro_state INTEGER NOT NULL, created_at INTEGER NOT NULL)`, `log_entries (id INTEGER PK AUTOINCREMENT, action INTEGER NOT NULL, session INTEGER NOT NULL, payload TEXT NOT NULL, timestamp INTEGER NOT NULL)`, and `sessions (id INTEGER PK CHECK (id = 1), status INTEGER NOT NULL DEFAULT 0, started_at INTEGER, duration_ms INTEGER NOT NULL DEFAULT 0, pauses TEXT NOT NULL DEFAULT '[]', last_change INTEGER)` — the timer authority's fact tuple, one row pre-seeded idle.
 - Timestamps are Unix seconds stored as `INTEGER` in both tables.
 - Database files are opened via `sql.Open("sqlite", file)` in `port/state/sqlite/db.go`; the `*DB` wrapper exposes `NoteStore()`, `EventLog()`, and `Migrate(ctx)`.
 
 ## API Design (openapi.json)
 
 - OpenAPI 3.0.3 spec at project root — the canonical source of truth for HTTP endpoints.
-- All 6 operations are implemented: notes CRUD (`POST /notes`, `GET /notes` with limit/offset/`pomodoro_state` filters, `GET /notes/{id}`, `DELETE /notes/{id}`) and log endpoints (`POST /logs`, `GET /logs` with limit/offset/action/session/from/to filters).
+- All v1 operations are implemented: notes CRUD (`POST /notes`, `GET /notes` with limit/offset/`pomodoro_state` filters, `GET /notes/{id}`, `DELETE /notes/{id}`) and log endpoints (`POST /logs`, `GET /logs` with limit/offset/action/session/from/to filters).
+- v2 adds the timer authority (see `docs/timer-authority.md`): `GET /v2/timer/state`, `POST /v2/timer/{start,pause,resume,stop,cancel}`, plus `GET /v2/timer/stream` (SSE — hand-registered in `internal/app/wire.go`, not generated).
 - `PomodoroState` enum in OpenAPI uses strings (`work`, `short_break`, `long_break`), but Go domain uses integers — translation happens at the HTTP/adapter boundary.
 
 ## Conventions
@@ -98,6 +105,9 @@ jj new                   # Start new change after commit
 - The `pomodoro_state` column stores Go's iota integer values (0, 1, 2), not the string names from OpenAPI. Ensure the translation layer handles this correctly when building HTTP handlers.
 `log.Action` includes `ActionUnknown` (iota 0) as a zero-value sentinel; unknown/removed values are rejected at the storage boundary via converters.
 - Out-of-range integers from SQLite must not flow silently into `pomodoro.State` — use validating `*FromStorage` converters at the storage boundary (see the discussion doc).
+- v2 log entries are server-authored with **logical** timestamps (an announcement is back-dated to `started_at + duration + pauses`); v1 client-supplied timestamps are unchanged.
+- `log.Action` values 7..15 stay reserved: legacy DBs recorded the removed new_note action as raw 7, so the v2 `ActionSession*` range starts at 16 (comment in `internal/domain/state/log/entry.go`).
+- From v2 on, `log_entries`/`sessions` table shapes are internal; the supported access paths are `GET /v1/logs`, `GET /v2/timer/state` and `GET /v2/timer/stream` (see `docs/issues/36.md`).
 - Plans in `docs/plans/` follow a specific task format with checkboxes — use the `complete-plan-execution` skill when implementing them. Some plans are multi-file directories (e.g. `20261021_wire-http-server/`, `20261025_27_serve-debug-logging/`) with `00-index`, `deviations.md`, and `pr.md`. Others are single-issue drafts in `docs/drafts/` and issues in `docs/issues/`.
 
 ## Logging
@@ -105,7 +115,7 @@ jj new                   # Start new change after commit
 - `log/slog` with a JSON handler to stderr; default level `warn`. Configured early in `cmd/vipo-server/main.go`.
 - `--debug` is sugar for `--log-level=debug`; passing both flags is a hard error (`resolveLogLevel`).
 - At debug level the HTTP middleware (`internal/app/logging.go`) logs request/response bodies, and svc handlers + sqlite stores emit `slog.Debug` diagnostics tagged with prefixes like `svc:` / `sqlite:`.
-- Tests assert these diagnostics exist (`TestSvcEmitsDebugDiagnostics`, `TestStorageEmitsDebugDiagnostics`, `TestDebugModeLogsBodiesE2E`, `internal/app/logging_test.go`) — when adding a new handler or store method, add matching debug emits or those tests will fail.
+- Tests assert these diagnostics exist (`TestSvcEmitsDebugDiagnostics`, `TestStorageEmitsDebugDiagnostics`, `TestDebugModeLogsBodiesE2E`, `internal/app/logging_test.go`) — when adding a new handler or store method, add matching debug emits or those tests will fail. This holds for all v2 handlers and `SessionSnapshot`/`SessionCommit`.
 
 ## OAPI Code Generation
 

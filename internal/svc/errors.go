@@ -1,6 +1,10 @@
 package svc
 
-import "fmt"
+import (
+	"fmt"
+
+	domtimer "github.com/4sp1/vipo-go/internal/domain/timer"
+)
 
 type ErrInvalidPomodoroState struct{ Value string }
 
@@ -40,3 +44,22 @@ func (e *ErrInvalidRequest) Error() string {
 	}
 	return e.Message
 }
+
+// ErrTimerNotIdle is the start command issued on an active loop.
+type ErrTimerNotIdle struct{ Status domtimer.Status }
+
+func (e *ErrTimerNotIdle) Error() string {
+	return fmt.Sprintf("timer start requires idle, status is %d", e.Status)
+}
+
+// ErrInvalidTimerDuration is a non-positive requested duration.
+type ErrInvalidTimerDuration struct{ Value int64 }
+
+func (e *ErrInvalidTimerDuration) Error() string {
+	return fmt.Sprintf("timer duration must be positive, got %d", e.Value)
+}
+
+// ErrTimerNotImplemented marks v2 handlers during rollout.
+type ErrTimerNotImplemented struct{}
+
+func (e *ErrTimerNotImplemented) Error() string { return "timer: not implemented" }

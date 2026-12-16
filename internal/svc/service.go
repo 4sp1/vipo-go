@@ -9,6 +9,7 @@ import (
 
 	adaptLog "github.com/4sp1/vipo-go/internal/adapter/state/log"
 	adaptNote "github.com/4sp1/vipo-go/internal/adapter/state/note"
+	adaptTimer "github.com/4sp1/vipo-go/internal/adapter/state/timer"
 	domlog "github.com/4sp1/vipo-go/internal/domain/state/log"
 	domnote "github.com/4sp1/vipo-go/internal/domain/state/note"
 	"github.com/4sp1/vipo-go/internal/domain/state/pomodoro"
@@ -17,12 +18,13 @@ import (
 )
 
 type Service struct {
-	notes adaptNote.Store
-	logs  adaptLog.EventLog
+	notes  adaptNote.Store
+	logs   adaptLog.EventLog
+	timers adaptTimer.Store
 }
 
-func New(notes adaptNote.Store, logs adaptLog.EventLog) *Service {
-	return &Service{notes: notes, logs: logs}
+func New(notes adaptNote.Store, logs adaptLog.EventLog, timers adaptTimer.Store) *Service {
+	return &Service{notes: notes, logs: logs, timers: timers}
 }
 
 // Compile-time check: Service satisfies StrictServerInterface.

@@ -89,3 +89,33 @@ func TestLogSessionFromStorage(t *testing.T) {
 		})
 	}
 }
+
+func TestLogActionFromStorageSessionActions(t *testing.T) {
+	cases := []struct {
+		raw  int64
+		want log.Action
+	}{
+		{16, log.ActionSessionStarted},
+		{17, log.ActionSessionPaused},
+		{18, log.ActionSessionResumed},
+		{19, log.ActionSessionStopped},
+		{20, log.ActionSessionCancelled},
+		{21, log.ActionSessionAnnounced},
+	}
+	for _, tc := range cases {
+		got, err := LogActionFromStorage(tc.raw)
+		if err != nil {
+			t.Errorf("raw %d: err = %v", tc.raw, err)
+			continue
+		}
+		if got != tc.want {
+			t.Errorf("raw %d: got %d, want %d", tc.raw, got, tc.want)
+		}
+	}
+	if _, err := LogActionFromStorage(13); err == nil {
+		t.Error("13 must stay rejected")
+	}
+	if _, err := LogActionFromStorage(22); err == nil {
+		t.Error("22 must stay rejected")
+	}
+}

@@ -15,6 +15,14 @@ const (
 	CodeInvalidTimestamp
 )
 
+// V2 timer codes: fresh namespace so the wire identity (String) of the
+// existing codes is untouched.
+const (
+	CodeTimerNotIdle Code = iota + 100
+	CodeInvalidTimerDuration
+	CodeTimerNotImplemented
+)
+
 func (c Code) String() string {
 	switch c {
 	case CodeNoteNotFound:
@@ -33,6 +41,12 @@ func (c Code) String() string {
 		return "invalid_offset"
 	case CodeInvalidTimestamp:
 		return "invalid_timestamp"
+	case CodeTimerNotIdle:
+		return "timer_not_idle"
+	case CodeInvalidTimerDuration:
+		return "invalid_timer_duration"
+	case CodeTimerNotImplemented:
+		return "timer_not_implemented"
 	default:
 		return fmt.Sprintf("unknown_code(%d)", c)
 	}

@@ -32,3 +32,14 @@ const (
 	SessionShortBreak
 	SessionLongBreak
 )
+
+const (
+	// Base 16: legacy DBs recorded other semantics on 7..12 (e.g. the
+	// removed new_note action as 7), so v2 values start well past them.
+	ActionSessionStarted Action = iota + 16
+	ActionSessionPaused
+	ActionSessionResumed
+	ActionSessionStopped
+	ActionSessionCancelled
+	ActionSessionAnnounced
+)

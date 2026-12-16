@@ -42,6 +42,24 @@ type ServerInterface interface {
 	// Get a note by ID
 	// (GET /notes/{id})
 	GetNote(w http.ResponseWriter, r *http.Request, id int64)
+	// Leave the phase without tallying it
+	// (POST /v2/timer/cancel)
+	CancelTimer(w http.ResponseWriter, r *http.Request)
+	// Pause the running phase
+	// (POST /v2/timer/pause)
+	PauseTimer(w http.ResponseWriter, r *http.Request)
+	// Resume the paused phase
+	// (POST /v2/timer/resume)
+	ResumeTimer(w http.ResponseWriter, r *http.Request)
+	// Start a pomodoro phase
+	// (POST /v2/timer/start)
+	StartTimer(w http.ResponseWriter, r *http.Request)
+	// Current timer state
+	// (GET /v2/timer/state)
+	GetTimerState(w http.ResponseWriter, r *http.Request)
+	// End the phase now and tally it
+	// (POST /v2/timer/stop)
+	StopTimer(w http.ResponseWriter, r *http.Request)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -290,6 +308,90 @@ func (siw *ServerInterfaceWrapper) GetNote(w http.ResponseWriter, r *http.Reques
 	handler.ServeHTTP(w, r)
 }
 
+// CancelTimer operation middleware
+func (siw *ServerInterfaceWrapper) CancelTimer(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelTimer(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PauseTimer operation middleware
+func (siw *ServerInterfaceWrapper) PauseTimer(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PauseTimer(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResumeTimer operation middleware
+func (siw *ServerInterfaceWrapper) ResumeTimer(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResumeTimer(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartTimer operation middleware
+func (siw *ServerInterfaceWrapper) StartTimer(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartTimer(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTimerState operation middleware
+func (siw *ServerInterfaceWrapper) GetTimerState(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTimerState(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StopTimer operation middleware
+func (siw *ServerInterfaceWrapper) StopTimer(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StopTimer(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -416,6 +518,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/notes", wrapper.CreateNote)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/notes/{id}", wrapper.DeleteNote)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/notes/{id}", wrapper.GetNote)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v2/timer/cancel", wrapper.CancelTimer)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v2/timer/pause", wrapper.PauseTimer)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v2/timer/resume", wrapper.ResumeTimer)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v2/timer/start", wrapper.StartTimer)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v2/timer/state", wrapper.GetTimerState)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v2/timer/stop", wrapper.StopTimer)
 
 	return m
 }
@@ -602,6 +710,217 @@ func (response GetNote404JSONResponse) VisitGetNoteResponse(w http.ResponseWrite
 	return err
 }
 
+type CancelTimerRequestObject struct {
+}
+
+type CancelTimerResponseObject interface {
+	VisitCancelTimerResponse(w http.ResponseWriter) error
+}
+
+type CancelTimer200JSONResponse TimerState
+
+func (response CancelTimer200JSONResponse) VisitCancelTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelTimer400JSONResponse Error
+
+func (response CancelTimer400JSONResponse) VisitCancelTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PauseTimerRequestObject struct {
+}
+
+type PauseTimerResponseObject interface {
+	VisitPauseTimerResponse(w http.ResponseWriter) error
+}
+
+type PauseTimer200JSONResponse TimerState
+
+func (response PauseTimer200JSONResponse) VisitPauseTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PauseTimer400JSONResponse Error
+
+func (response PauseTimer400JSONResponse) VisitPauseTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeTimerRequestObject struct {
+}
+
+type ResumeTimerResponseObject interface {
+	VisitResumeTimerResponse(w http.ResponseWriter) error
+}
+
+type ResumeTimer200JSONResponse TimerState
+
+func (response ResumeTimer200JSONResponse) VisitResumeTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResumeTimer400JSONResponse Error
+
+func (response ResumeTimer400JSONResponse) VisitResumeTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartTimerRequestObject struct {
+	Body *StartTimerJSONRequestBody
+}
+
+type StartTimerResponseObject interface {
+	VisitStartTimerResponse(w http.ResponseWriter) error
+}
+
+type StartTimer200JSONResponse TimerState
+
+func (response StartTimer200JSONResponse) VisitStartTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartTimer400JSONResponse Error
+
+func (response StartTimer400JSONResponse) VisitStartTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartTimer409JSONResponse Error
+
+func (response StartTimer409JSONResponse) VisitStartTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTimerStateRequestObject struct {
+}
+
+type GetTimerStateResponseObject interface {
+	VisitGetTimerStateResponse(w http.ResponseWriter) error
+}
+
+type GetTimerState200JSONResponse TimerState
+
+func (response GetTimerState200JSONResponse) VisitGetTimerStateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StopTimerRequestObject struct {
+}
+
+type StopTimerResponseObject interface {
+	VisitStopTimerResponse(w http.ResponseWriter) error
+}
+
+type StopTimer200JSONResponse TimerState
+
+func (response StopTimer200JSONResponse) VisitStopTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StopTimer400JSONResponse Error
+
+func (response StopTimer400JSONResponse) VisitStopTimerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// List log entries
@@ -622,6 +941,24 @@ type StrictServerInterface interface {
 	// Get a note by ID
 	// (GET /notes/{id})
 	GetNote(ctx context.Context, request GetNoteRequestObject) (GetNoteResponseObject, error)
+	// Leave the phase without tallying it
+	// (POST /v2/timer/cancel)
+	CancelTimer(ctx context.Context, request CancelTimerRequestObject) (CancelTimerResponseObject, error)
+	// Pause the running phase
+	// (POST /v2/timer/pause)
+	PauseTimer(ctx context.Context, request PauseTimerRequestObject) (PauseTimerResponseObject, error)
+	// Resume the paused phase
+	// (POST /v2/timer/resume)
+	ResumeTimer(ctx context.Context, request ResumeTimerRequestObject) (ResumeTimerResponseObject, error)
+	// Start a pomodoro phase
+	// (POST /v2/timer/start)
+	StartTimer(ctx context.Context, request StartTimerRequestObject) (StartTimerResponseObject, error)
+	// Current timer state
+	// (GET /v2/timer/state)
+	GetTimerState(ctx context.Context, request GetTimerStateRequestObject) (GetTimerStateResponseObject, error)
+	// End the phase now and tally it
+	// (POST /v2/timer/stop)
+	StopTimer(ctx context.Context, request StopTimerRequestObject) (StopTimerResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -819,30 +1156,188 @@ func (sh *strictHandler) GetNote(w http.ResponseWriter, r *http.Request, id int6
 	}
 }
 
+// CancelTimer operation middleware
+func (sh *strictHandler) CancelTimer(w http.ResponseWriter, r *http.Request) {
+	var request CancelTimerRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CancelTimer(ctx, request.(CancelTimerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelTimer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelTimerResponseObject); ok {
+		if err := validResponse.VisitCancelTimerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PauseTimer operation middleware
+func (sh *strictHandler) PauseTimer(w http.ResponseWriter, r *http.Request) {
+	var request PauseTimerRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PauseTimer(ctx, request.(PauseTimerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PauseTimer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PauseTimerResponseObject); ok {
+		if err := validResponse.VisitPauseTimerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResumeTimer operation middleware
+func (sh *strictHandler) ResumeTimer(w http.ResponseWriter, r *http.Request) {
+	var request ResumeTimerRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResumeTimer(ctx, request.(ResumeTimerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResumeTimer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResumeTimerResponseObject); ok {
+		if err := validResponse.VisitResumeTimerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartTimer operation middleware
+func (sh *strictHandler) StartTimer(w http.ResponseWriter, r *http.Request) {
+	var request StartTimerRequestObject
+
+	var body StartTimerJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StartTimer(ctx, request.(StartTimerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartTimer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartTimerResponseObject); ok {
+		if err := validResponse.VisitStartTimerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTimerState operation middleware
+func (sh *strictHandler) GetTimerState(w http.ResponseWriter, r *http.Request) {
+	var request GetTimerStateRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTimerState(ctx, request.(GetTimerStateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTimerState")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTimerStateResponseObject); ok {
+		if err := validResponse.VisitGetTimerStateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StopTimer operation middleware
+func (sh *strictHandler) StopTimer(w http.ResponseWriter, r *http.Request) {
+	var request StopTimerRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StopTimer(ctx, request.(StopTimerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StopTimer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StopTimerResponseObject); ok {
+		if err := validResponse.VisitStopTimerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"7Fjbbtw2EP0VYlogLaDsyo1bBHpL6zQwYDhGE/TFWBi0NNIyoUiZHK29MAT0I/qF/ZKCpLQ30fA6sVM/",
-	"9MmiSA2H58w5HO8t5LputEJFFrJbsPkca+4ffzPICU909VaRWf6BVy1achON0Q0aEuiX8ZyEVu7pe4Ml",
-	"ZPDddB1y2sebnujqTVjYJdDwpdS8cN8UaHMjmhAC3vsHLlkI+tI2mItS5KzgxCEBWjYIGejLT5iTi2TR",
-	"2j12P9O1LrTRH4gTQtclYPCqFQYLyM6HE6yjzSI7BTRONeGdSChN6P7W/OYEVUVzyH5O0zSBWqjhxcEq",
-	"tCUjVOXh6LO7sD69rzqLz2EUMnagt8ZoMz5ErgufwijLGq3lVWxuJ4VhYWzTdRmMuP8oajQMF6iop3/C",
-	"Xii8vnBHesGEZXiTy7bAgv3z19+stcjO3n/4yKZu3jKhLCEvJpAAqrZ2iVjihhwYvLUOFIMW3RhvGmH6",
-	"F22NnnjpEpxFyBnq/1EKX/iaL7WpOUEGQtEvh+uyFoqwQvMcFJIAiRot8brZyrjghC/dFCT3VIEoIBkr",
-	"azPuHfXh0T4RMYGhItM/CsLa7oF94K5bbcWN4WGsicuNYl6B30XSOu2VvSMVbwnFBad9MXpABQxm8qRu",
-	"4UmKW0ayebzZHZjEafKC3Jskj+3XErR9zJFqhmlG3mSGEw5Gca3NZ1ekc23o4tIgdyOpVdUPxr7gkhCq",
-	"1OOt3pwds1IbRobnn4Wq2EI0mg3gsl4I1iuBpIv5p1uwyvDN2TEksEATVAsHk3SSuiPqBhVvBGTwapJO",
-	"Xnlfo7mHdyp15R8q9HQ4MrjL57iADBxJvRIcQe47w2skNBay81sQbpurFs3SFQOvPQsr4XqWHmByXRKP",
-	"uHaA/UKOCncX6N+FJHdhhGOx0uia0VxYtnIY9oNQuWytWOCPkESzcl9tpbSf092TS9sw0g9PhvQXpRIL",
-	"JUUtaCtagSVvJbmWJHEdiqhd7R/07Uk/SiJii2+gyzJcppEdNkOmkZAzf/M2WtlgEz+laeg8FKHyBcyb",
-	"Rorcl/D0kw23196VuL5AvEy3mXLvmS6Z1NVAl3cU29Y1d7d8WLE5nQBxJ69z8DKbeQ+2EaFtN8wQrBYt",
-	"/aqL5aMdMN6Vd9vOTqbFboTywaOjHEW4h27J+gvEmdfhI1IcGtfIzsdqwaUomFmBsslrAI7xFbfLMbNd",
-	"AtPV7XWnmZ76FXv56OhS/WLz+1/lOz3DfQoPPEa0zaXsJ9f8h/F90j4NndLTyXrz38tvLOnQho3hdO8H",
-	"JTPb5jlaW7ZSLp+brBVer9usvqfdpXel7+mtKLpQzhJDx7hN+JF/3xMeE7prvtZC8Y30NlnRq/yufj+i",
-	"lsNxb+m5CBn3rnr49PD7TZUmVupWFTvoB5gc+nHAk7iLvkP6L6FNv41qCiQupH0eTL1D6mlil0t2fBRT",
-	"h/+5wCwGMrajH+ECpW5qVMTCKkigNRIymBM12XQqdc7lXFvKXqevU+hm3b8BAAD//w==",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

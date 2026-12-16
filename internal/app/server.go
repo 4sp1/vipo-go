@@ -11,6 +11,7 @@ import (
 type Server struct {
 	DB      *sqlite.DB
 	Handler http.Handler
+	hub     *timerHub
 }
 
 func NewServer(dbFile string) (*Server, error) {
@@ -19,12 +20,15 @@ func NewServer(dbFile string) (*Server, error) {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
 
-	s := svc.New(db.NoteStore(), db.EventLog())
-	handler := NewHandler(s)
+	hub := newTimerHub()
+	timers := &subscribingStore{base: db.SessionStore(), hub: hub}
+	s := svc.New(db.NoteStore(), db.EventLog(), timers)
+	handler := NewHandler(s, hub)
 
 	return &Server{
 		DB:      db,
 		Handler: handler,
+		hub:     hub,
 	}, nil
 }
 

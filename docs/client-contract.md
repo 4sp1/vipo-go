@@ -6,6 +6,13 @@ via `docs/timer-authority.md` and `docs/issues/33.md`). Everything here is
 verified against the current implementation; unresolved server decisions are
 listed in [Open server decisions](#open-server-decisions).
 
+## Versioning cross-reference
+
+The wire schemas documented here are the generated types of `openapi.json`
+(spec version `2.0.0`). The spec follows full semver: major bumps signal
+breaking changes, minor bumps additive endpoints/fields, patch bumps doc
+edits. When this doc and the spec disagree, the spec's schema wins.
+
 Mechanics verified against `internal/app/timer_sse.go` (2026-12-16). Verify
 doc claims against code at handoff time; sections marked "verified" cite
 either the code step or an inferred invariant.

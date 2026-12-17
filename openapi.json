@@ -3,7 +3,7 @@
   "info": {
     "title": "Vipo Pomodoro API",
     "version": "2.0.0",
-    "description": "API for tracking vipo pomodoro sessions"
+    "description": "HTTP API for the vipo pomodoro tracker: v1 notes CRUD and log queries, plus the v2 timer authority that owns one global pomodoro loop (timer commands, state snapshot, SSE stream). Client-facing contract: docs/client-contract.md; /v2/timer/stream is documented there instead of in this spec."
   },
   "servers": [
     {
